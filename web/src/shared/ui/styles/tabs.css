@@ -1,0 +1,86 @@
+/* tabs — shared visual primitives. Feature-specific variants stay in their feature. */
+
+
+.seg button.active {
+  background: var(--color-action-primary);
+  color: var(--color-ffffff);
+}
+
+.seg {
+  display: inline-flex;
+  background: var(--color-f1f0f5);
+  border: var(--stroke-width-1px) solid var(--color-border-default);
+  padding: var(--space-3px);
+  gap: var(--space-2px);
+  border-radius: var(--radius-9px);
+}
+
+.seg button {
+  border: 0;
+  padding: var(--space-7px) var(--space-12px);
+  background: none;
+  font-size: var(--type-size-12px);
+  color: var(--color-text-secondary);
+  font-weight: var(--type-weight-750);
+  border-radius: var(--radius-9px);
+}
+
+.tabs23 {
+  display: flex;
+  gap: var(--space-5px);
+  align-items: center;
+  flex-wrap: wrap;
+  border-bottom: var(--stroke-width-1px) solid var(--color-border-default);
+  padding: 0 0 var(--space-4px);
+  margin: var(--space-8px) 0 var(--space-14px);
+}
+
+.tabs23 button {
+  border: 0;
+  background: var(--color-transparent);
+  padding: var(--space-10px) var(--space-13px);
+  color: var(--color-text-secondary);
+  font-weight: var(--type-weight-650);
+  border-radius: var(--radius-7px);
+  white-space: nowrap;
+}
+
+.tabs23 button.active {
+  background: var(--color-surface-hover);
+  color: var(--color-action-primary);
+  font-weight: var(--type-weight-800);
+}
+
+.tabs23 button:hover {
+  background: var(--color-surface-hover);
+}
+
+.controls23 .tabs23 {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+@media (max-width:720px) {
+
+  .seg button {
+    min-height: var(--size-44px);
+  }
+
+  .tabs23 {
+    overflow: auto;
+    flex-wrap: nowrap;
+    max-width: 100%;
+  }
+
+  .tabs23 button {
+    padding: var(--space-10px);
+    min-height: var(--size-44px);
+  }
+}
+
+@media (max-width:599px) {
+  .seg button {
+    min-height: var(--size-44px);
+  }
+}

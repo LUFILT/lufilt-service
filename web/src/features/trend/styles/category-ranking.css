@@ -1,0 +1,54 @@
+/* Editorial briefing: each row answers what, how much, how fast, and outlook.
+   The category order is independent of observed item counts. */
+/* Reserve three ranking rows even when the filter returns fewer or no items. */
+.category-ranking-grid { --briefing-row-height: 90px; --briefing-heading-height: 65px; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); grid-auto-rows: 1fr; gap: 18px; align-items: stretch; }
+.category-ranking-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.category-ranking-card { display: flex; flex-direction: column; min-width: 0; background: var(--color-surface-card); border: 1px solid var(--color-border-default); border-radius: var(--signal-panel-radius); overflow: hidden; }
+.category-ranking-heading { flex: none; min-height: var(--briefing-heading-height); display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 18px; border-bottom: 1px solid var(--color-border-default); }
+.category-ranking-heading h3 { font-size: var(--signal-section-size); font-weight: 700; margin: 0; min-width: 0; overflow-wrap: anywhere; letter-spacing: -.025em; }
+.category-ranking-link { flex: none; color: var(--brand-blue-ink); font-size: var(--type-size-13px); font-weight: 650; background: none; border: 0; padding: 8px 0 8px 8px; min-height: 44px; cursor: pointer; }
+.category-ranking-link:hover, .category-ranking-topic:hover { text-decoration: underline; text-underline-offset: 4px; }
+.category-ranking-placeholder { min-height: calc(var(--briefing-row-height) * 3 + var(--briefing-heading-height) + 2px); padding: 18px; }
+.category-ranking-empty { display: grid; place-items: center; flex: 1; min-height: calc(var(--briefing-row-height) * 3); margin: 0; padding: 12px 18px; color: var(--color-text-secondary); font-size: var(--type-size-13px); text-align: center; }
+.category-ranking-list { flex: 1; min-height: calc(var(--briefing-row-height) * 3); list-style: none; padding: 0 18px; margin: 0; }
+.category-ranking-row { display: grid; grid-template-columns: 24px minmax(0,1.2fr) minmax(0,1.45fr) 76px; align-items: center; column-gap: 12px; row-gap: 5px; padding: 12px 0; min-height: var(--briefing-row-height); }
+.category-ranking-row + .category-ranking-row { border-top: 1px solid var(--color-border-default); }
+.category-ranking-row > * { min-width: 0; }
+.category-ranking-rank { font-size: var(--type-size-13px); color: var(--color-text-secondary); font-weight: 650; align-self: center; }
+.briefing-topic { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.category-ranking-status { flex: none; display: flex; align-items: center; }
+
+.category-ranking-topic { text-align: left; border: 0; background: none; padding: 4px 0; min-height: 34px; min-width: 0; font-size: var(--type-size-16px); line-height: 1.4; font-weight: 700; color: var(--color-text-heading); overflow-wrap: anywhere; cursor: pointer; }
+.briefing-metrics { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; margin: 0; padding: 0; }
+.briefing-metrics > div { min-width: 0; display:grid; grid-template-rows:minmax(32.4px,auto) auto; align-content:center; }
+.briefing-metrics dt { font-size: var(--type-size-12px); color: var(--color-text-secondary); line-height: 1.35; margin-bottom: 5px; overflow-wrap: anywhere; align-self:end; text-align:right; }
+.briefing-metrics dd { margin: 0; color: var(--color-text-heading); font-size: var(--type-size-16px); font-weight: 650; line-height: 1.35; overflow-wrap: anywhere; text-align:right; }
+.briefing-growth dd { font-weight: 650; font-size: var(--type-size-16px); }
+
+.category-ranking-actions { display: flex; justify-content: flex-end; align-items: center; gap: 2px; }
+.category-ranking-actions .iconbtn { flex: 0 0 34px; min-height: 40px; width: 34px; color: var(--color-text-secondary); border-color: transparent; background: transparent; }
+.category-ranking-actions .ranking-compare-button { flex-basis: 40px; width: 40px; font-size: var(--type-size-12px); }
+.category-ranking-actions .iconbtn:hover:not(:disabled) { background: var(--color-surface-page); }
+.category-ranking-actions .iconbtn[aria-pressed=true] { color: var(--brand-blue-ink); background: var(--brand-powder-blue); }
+/* Keep every metric readable rather than squeezing the desktop arrangement. */
+@media (901px <= width <= 1200px), (621px <= width <= 700px) {
+    .category-ranking-grid { --briefing-row-height: 144px; }
+    .category-ranking-row { grid-template-columns: 24px minmax(0,1fr) 76px; column-gap: 10px; row-gap: 9px; }
+    .briefing-metrics { grid-column: 2/-1; grid-row: 2; }
+    .category-ranking-actions { grid-column: 3; grid-row: 1; }
+}
+@media (max-width: 900px) {
+    .category-ranking-grid { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 620px) {
+    .category-ranking-grid { --briefing-row-height: 144px; --briefing-heading-height: 59px; }
+    .category-ranking-heading { padding: 7px 14px; }
+    .category-ranking-list { padding: 0 14px; }
+    .category-ranking-row { grid-template-columns: 22px minmax(0,1fr) 88px; gap: 5px; padding: 10px 0; }
+    .briefing-metrics { grid-column: 2/-1; grid-row: 2; gap: 8px; }
+    .category-ranking-actions { grid-column: 3; grid-row: 1; gap: 0; }
+    .category-ranking-topic { min-height: 44px; }
+    .category-ranking-actions .iconbtn { flex: 0 0 44px; width: 44px; min-height: 44px; }
+
+}
+

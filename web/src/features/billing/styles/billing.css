@@ -1,0 +1,433 @@
+/* billing — component-owned styles. Base and conditional variants share one source. */
+
+.phase5-ledger-row {
+  padding: var(--space-8px) 0;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-12px);
+  font-size: var(--type-size-12px);
+  border-top: var(--stroke-width-1px) solid var(--brand-line);
+}
+
+.balance24 progress {
+  width: 100%;
+  accent-color: var(--brand-navy);
+}
+
+.credit24 {
+  min-width: 0;
+}
+
+.credit24 h2 {
+  font-size: var(--type-size-23px);
+  color: var(--brand-deep);
+}
+
+.credit24 .credit-eyebrow {
+  font-size: var(--type-size-13px);
+  color: var(--color-text-reading-muted);
+  font-weight: var(--type-weight-600);
+}
+
+.balance24 .balance-main24 {
+  min-width: 0;
+}
+
+.balance24 .balance-caption24 {
+  font-size: var(--type-size-15px);
+  color: var(--brand-navy);
+  font-weight: var(--type-weight-650);
+}
+
+.balance24 .balance-side24 {
+  border-left: var(--stroke-width-1px) solid var(--color-e0e4ec);
+  padding-left: var(--space-28px);
+  display: grid;
+  align-content: center;
+  gap: var(--space-18px);
+}
+
+.balance-side24 p {
+  font-size: var(--type-size-13px);
+  color: var(--color-text-reading-muted);
+}
+
+.balance24 svg {
+  display: block;
+  max-width: var(--size-400px);
+  width: 100%;
+  height: auto;
+  margin-top: var(--space-18px);
+}
+
+.balance24 .balance-scale24 {
+  display: flex;
+  justify-content: space-between;
+  max-width: var(--size-400px);
+  font-size: var(--type-size-12px);
+  color: var(--color-text-reading-muted);
+  margin-top: var(--space-5px);
+}
+
+.credit24 .usage-header24 {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: var(--space-12px);
+  margin-bottom: var(--space-15px);
+}
+
+.usage-header24 p {
+  font-size: var(--type-size-14px);
+  color: var(--color-text-reading-muted);
+  margin-top: var(--space-3px);
+}
+
+.credit-controls24 {
+  display: flex;
+  gap: var(--space-8px);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-14px);
+}
+
+.credit-controls24 input {
+  flex: 1;
+  min-width: var(--size-140px);
+  padding: var(--space-9px) var(--space-11px);
+  border: var(--stroke-width-1px) solid var(--color-c9cfdc);
+  background: var(--color-ffffff);
+  border-radius: var(--radius-8px);
+  min-height: var(--size-42px);
+  color: var(--color-26243a);
+}
+
+.credit-controls24 select {
+  padding: var(--space-9px) var(--space-11px);
+  border: var(--stroke-width-1px) solid var(--color-c9cfdc);
+  background: var(--color-ffffff);
+  border-radius: var(--radius-8px);
+  min-height: var(--size-42px);
+  color: var(--color-26243a);
+}
+
+.credit-log24 details+details {
+  border-top: var(--stroke-width-1px) solid var(--color-e3e6ed);
+}
+
+.credit-log24 summary {
+  list-style: none;
+  cursor: pointer;
+  padding: var(--space-17px) var(--space-18px);
+  display: grid;
+  grid-template-columns: 120px minmax(0,1fr) 92px 88px 16px;
+  gap: var(--space-12px);
+  align-items: center;
+  min-height: var(--size-76px);
+}
+
+.credit-log24 summary::-webkit-details-marker {
+  display: none;
+}
+
+.credit-log24 summary:hover {
+  background: var(--color-f7f7fa);
+}
+
+.credit-log24 summary:focus-visible {
+  outline: var(--stroke-width-2px) solid var(--brand-navy);
+  outline-offset: -2px;
+}
+
+.credit-log24 small {
+  display: block;
+  font-size: var(--type-size-12px);
+  color: var(--color-text-reading-muted);
+  font-weight: var(--type-weight-400);
+  line-height: var(--type-leading-1p6);
+}
+
+.credit-log24 .credit-date24 {
+  font-size: var(--type-size-13px);
+  color: var(--color-text-reading-muted);
+}
+
+.credit-log24 .credit-balance24 {
+  text-align: right;
+  font-size: var(--type-size-14px);
+}
+
+.credit-log24 .credit-expanded24 {
+  padding: var(--space-16px) var(--space-18px);
+  background: var(--color-f7f7fa);
+  font-size: var(--type-size-13px);
+  overflow-wrap: anywhere;
+}
+
+.credit-expanded24 p {
+  margin: var(--space-4px) 0;
+}
+
+.credit-log24 details[open] .credit-chevron24 {
+  transform: rotate(180deg);
+}
+
+.credit-rules24 {
+  margin-top: var(--space-28px);
+  border-top: var(--stroke-width-1px) solid var(--color-cbd2df);
+  border-bottom: var(--stroke-width-1px) solid var(--color-cbd2df);
+  padding: var(--space-17px) 0;
+}
+
+.credit-rules24 p {
+  font-size: var(--type-size-14px);
+  line-height: var(--type-leading-1p8);
+  color: var(--color-text-reading);
+  margin: var(--space-8px) 0;
+}
+
+.credit-rules24 li {
+  font-size: var(--type-size-14px);
+  line-height: var(--type-leading-1p8);
+  color: var(--color-text-reading);
+  margin: var(--space-8px) 0;
+}
+
+.credit-rules24 ul {
+  padding-left: var(--space-22px);
+}
+
+.credit-notice24 {
+  font-size: var(--type-size-13px);
+  color: var(--color-text-reading-muted);
+  margin-top: var(--space-15px);
+}
+
+.balance24 .balance-value24 {
+  color: var(--brand-deep);
+  line-height: var(--type-leading-1p15);
+  margin: var(--space-8px) 0;
+  font-size: var(--type-size-46px);
+  font-weight: var(--type-weight-680);
+  letter-spacing: var(--type-tracking-neg-p04em);
+}
+
+.balance-value24 small {
+  font-weight: var(--type-weight-550);
+  letter-spacing: 0;
+  margin-left: var(--space-7px);
+  font-size: var(--type-size-16px);
+}
+
+.balance-side24 strong {
+  display: block;
+  color: var(--brand-deep);
+  letter-spacing: var(--type-tracking-neg-p04em);
+  font-size: var(--type-size-23px);
+  font-weight: var(--type-weight-650);
+}
+
+.credit-log24 .credit-label24 {
+  color: var(--brand-deep);
+  font-size: var(--type-size-15px);
+  overflow-wrap: anywhere;
+  font-weight: var(--type-weight-600);
+}
+
+.credit24 .usage24 {
+  margin-top: var(--space-28px);
+}
+
+.credit24 .balance24 {
+  display: grid;
+  grid-template-columns: minmax(0,1.6fr) minmax(240px,1fr);
+  gap: var(--space-36px);
+  background: var(--color-ffffff);
+  border: var(--stroke-width-1px) solid var(--brand-line);
+  border-radius: var(--signal-panel-radius);
+  padding: var(--space-24px) var(--space-28px);
+}
+
+.credit-rules24 summary {
+  cursor: pointer;
+  color: var(--brand-deep);
+  font-size: var(--type-size-15px);
+  font-weight: var(--type-weight-600);
+}
+
+.checkout31 {
+  display: grid;
+  gap: var(--space-14px);
+}
+
+.checkout31 .account-row31 {
+  padding: var(--space-10px) 0;
+}
+
+.checkout31 label {
+  font-size: var(--type-size-13px);
+  color: var(--color-26243a);
+}
+
+.checkout31 .account-note31 {
+  margin: 0;
+}
+
+.buy-btn39 {
+  margin-top: var(--space-12px);
+}
+
+.credit-controls24 > .fwork {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
+
+.balance-main24 .buy-btn39 {
+  margin-top: var(--space-8px);
+}
+
+.credit-log24 .credit-desc24 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.credit-log24 .credit-delta24 {
+  font-size: var(--type-size-21px);
+  text-align: right;
+  white-space: nowrap;
+  font-weight: var(--type-weight-650);
+  color: var(--brand-deep);
+  font-variant-numeric: tabular-nums;
+}
+
+.credit-log24 .credit-expanded24 p+p {
+  margin-top: var(--space-6px);
+}
+
+.balance-main24>svg {
+  width: 100%;
+  margin-top: var(--space-12px);
+  display: block;
+  max-height: var(--size-64px);
+}
+
+.balance24 {
+  border-radius: var(--data-panel-radius);
+}
+
+.credit-meter-label {
+  margin-top: var(--space-20px);
+}
+
+.credit-usage-meter {
+  height: var(--size-8px);
+  border-radius: var(--radius-4px);
+  overflow: hidden;
+  background: var(--brand-line);
+  max-width: var(--size-400px);
+  margin-top: var(--space-8px);
+}
+
+.credit-usage-meter > span {
+  display: block;
+  height: 100%;
+  background: var(--color-action-primary);
+}
+
+.credit-log24 {
+  background: var(--color-ffffff);
+  border-bottom: var(--stroke-width-1px) solid var(--brand-line);
+  border-top: var(--stroke-width-1px) solid var(--brand-line);
+  border-radius: var(--data-panel-radius);
+  overflow: hidden;
+}
+
+.credit24 .credit-notice24 {
+  margin-top: var(--space-12px);
+}
+@media (max-width:720px) {
+
+  .balance24 .balance-side24 {
+    border-left: 0;
+    border-top: var(--stroke-width-1px) solid var(--brand-line);
+    padding: var(--space-15px) 0 0;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-12px);
+  }
+
+  .credit-log24 summary {
+    grid-template-columns: minmax(0,1fr) 85px 16px;
+    gap: var(--space-5px) var(--space-10px);
+    padding: var(--space-14px) var(--space-12px);
+  }
+
+  .credit-date24 {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .credit-desc24 {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .credit-delta24 {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .credit-balance24 {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .credit-chevron24 {
+    grid-column: 3;
+    grid-row: 1 / 3;
+  }
+
+  .credit-controls24 input {
+    flex-basis: 100%;
+  }
+
+  .credit-controls24 select {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .credit24 .balance24 {
+    grid-template-columns: 1fr;
+    gap: var(--space-18px);
+    padding: var(--space-18px);
+  }
+
+  .balance24 .balance-value24 {
+    font-size: var(--type-size-40px);
+  }
+
+  .balance-side24 strong {
+    font-size: var(--type-size-21px);
+  }
+
+  .credit24 .usage24 {
+    margin-top: var(--space-24px);
+  }
+
+}
+@media (max-width:900px) {
+  .credit24 .balance24 {
+    gap: var(--space-20px);
+    padding: var(--space-22px);
+  }
+
+  .balance24 .balance-side24 {
+    padding-left: var(--space-20px);
+  }
+
+}
+@media (max-width:760px) {
+  .credit-log24 summary {
+    min-width: 0;
+  }
+
+}

@@ -1,0 +1,22 @@
+/* 공통 지표: 숫자가 길어져도 단위는 각 열의 오른쪽에 고정한다. */
+.trend-metric-value { display:grid; grid-template-columns:minmax(0,1fr) 1em; align-items:baseline; gap:2px; width:100%; font-variant-numeric:tabular-nums; }
+.trend-metric-number { text-align:right; white-space:nowrap; min-width:0; }
+.trend-metric-unit { text-align:right; white-space:nowrap; }
+/* 집계는 제목의 보조 정보로 표현한다. 값의 자릿수와 무관하게 슬롯을 유지한다. */
+.ranking-summary { display:grid; grid-template-columns:minmax(0,1.25fr) repeat(2,minmax(0,1fr)); width:min(100%,348px); flex:none; gap:0; margin:0; padding:0; }
+.ranking-summary-item { display:flex; align-items:baseline; gap:5px; min-width:0; }
+.ranking-summary-item dt { color:var(--color-text-secondary); font-size:var(--type-size-12px); font-weight:500; white-space:nowrap; }
+.ranking-summary-item dd { margin:0; font-size:var(--type-size-14px); font-weight:650; line-height:1.5; min-width:0; }
+/* 집계는 자연스럽게 붙여 읽고, 목록의 수치 열은 기존 우측 정렬을 유지한다. */
+.ranking-summary-item .trend-metric-value { display:inline-flex; width:auto; gap:0; }
+.ranking-summary-item .trend-metric-number { text-align:left; }
+.ranking-summary-item dd .trend-metric-unit { color:inherit; font-size:inherit; font-weight:inherit; }
+.ranking-summary-item.is-new .trend-metric-number { color:var(--color-status-emerging); }
+.ranking-summary-item.is-rising .trend-metric-number { color:var(--color-status-rising); }
+@media(max-width:380px){
+ .ranking-summary-item { flex-direction:column; gap:2px; }
+}
+
+/* 긴 수치도 한 줄로 유지한다. 일반 수치의 크기와 열 너비는 그대로 둔다. */
+.trend-metric-value.is-long { font-size:12px; }
+.ranking-summary-item .trend-metric-value.is-long { font-size:12px; }

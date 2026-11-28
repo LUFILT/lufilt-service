@@ -1,0 +1,10 @@
+.public-footer { border-top: var(--stroke-width-1px) solid var(--color-border-default); background: var(--color-ffffff); color: var(--color-text-secondary); }
+.public-footer-inner { max-width: var(--size-1410px); margin: 0 auto; padding: var(--space-32px); display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: start; gap: var(--space-16px); }
+.public-footer-brand { display: grid; gap: var(--space-8px); min-width: 0; }
+.public-footer-brand .lufilt-brand-logo { width: 124px; height: auto; display: block; }
+.public-footer nav { display: flex; flex-wrap: wrap; gap: var(--space-16px); align-items: center; }
+.public-footer nav a { display: inline-flex; align-items: center; min-height: var(--size-38px); font-weight: var(--type-weight-600); }
+.public-footer nav a[href="/privacy"] { color: var(--color-text-heading); font-weight: var(--type-weight-700); }
+.public-footer nav a:hover { text-decoration: underline; }
+.public-footer-copy { grid-column: 1 / -1; border-top: var(--stroke-width-1px) solid var(--color-border-default); padding-top: var(--space-16px); font-size: var(--type-size-12px); }
+@media (max-width:720px) { .public-footer-inner { grid-template-columns: 1fr; padding: var(--space-24px) var(--space-16px); } }

@@ -1,0 +1,172 @@
+/* buttons — component-owned styles. Base and conditional variants share one source. */
+.btn:hover {
+  background: var(--color-surface-hover);
+  border-color: var(--color-8ea8c3);
+}
+
+.btn.ghost {
+  border-color: var(--color-transparent);
+  background: var(--color-transparent);
+  color: var(--color-text-secondary);
+}
+
+.btn.ghost:hover {
+  background: var(--color-surface-soft);
+  color: var(--color-action-primary);
+}
+
+.btn.active {
+  border-color: var(--color-action-primary);
+  background: var(--color-surface-hover);
+}
+
+.iconbtn:hover {
+  background: var(--color-surface-hover);
+}
+
+.iconbtn.on {
+  background: var(--color-f1f0f5);
+  border-color: var(--color-98a4c2);
+  color: var(--brand-navy);
+}
+
+.iconbtn {
+  border: var(--stroke-width-1px) solid var(--color-border-default);
+  width: var(--control-height-icon);
+  height: var(--control-height-icon);
+  display: grid;
+  place-items: center;
+  background: var(--color-ffffff);
+  color: var(--color-action-primary);
+  font-size: var(--type-size-18px);
+  border-radius: var(--control-radius);
+}
+
+.iconbtn[data-save] {
+  background: var(--color-transparent);
+  border: 0;
+  color: var(--brand-deep);
+}
+
+.iconbtn.on[data-save] {
+  border-color: var(--color-dfc99f);
+  background: var(--color-eeedf3);
+  color: var(--brand-navy);
+}
+
+.iconbtn[data-save] svg {
+  width: var(--size-20px);
+  height: var(--size-20px);
+}
+
+.btn.tiny {
+  padding: var(--space-5px) var(--space-9px);
+  font-size: var(--type-size-11px);
+  min-height: var(--size-32px);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-7px);
+  padding: var(--space-8px) var(--control-padding-inline);
+  background: var(--color-surface-card);
+  border: var(--stroke-width-1px) solid var(--color-d6d5de);
+  color: var(--color-action-primary);
+  white-space: nowrap;
+  transition: var(--motion-interaction);
+  border-radius: var(--control-radius);
+  min-height: var(--size-38px);
+  font-weight: var(--type-weight-600);
+}
+
+button[data-save].iconbtn {
+  color: var(--color-26243a);
+  background: var(--color-transparent);
+  border-color: var(--color-transparent);
+}
+
+button[data-save].iconbtn.on {
+  color: var(--color-26243a);
+  background: var(--color-eceff3);
+  border-color: var(--color-transparent);
+}
+
+.api-state .btn {
+  min-height: var(--size-36px);
+  white-space: normal;
+}
+
+.btn.primary {
+  background: var(--color-action-primary);
+  border-color: var(--color-action-primary);
+  color: var(--color-action-on-solid);
+}
+
+.btn.primary:hover:not(:disabled) {
+  background: var(--color-action-hover);
+  border-color: var(--color-action-hover);
+}
+
+.btn.primary.studio-action {
+  background: var(--color-action-studio);
+  border-color: var(--color-action-studio);
+  color: var(--color-action-on-solid);
+}
+
+.btn.primary.studio-action:hover:not(:disabled) {
+  background: var(--color-action-studio-hover);
+  border-color: var(--color-action-studio-hover);
+}
+
+.btn.soft {
+  background: var(--color-action-soft);
+  border-color: var(--color-action-soft);
+  color: var(--color-action-soft-ink);
+}
+
+.btn.soft:hover:not(:disabled) {
+  background: var(--color-action-soft-hover);
+  border-color: var(--color-action-soft-hover);
+  color: var(--color-action-soft-ink);
+}
+
+@media (max-width:720px) {
+  .iconbtn {
+    width: var(--size-44px);
+    height: var(--size-44px);
+  }
+
+  .btn {
+    min-height: var(--size-44px);
+  }
+
+  .btn.tiny {
+    min-height: var(--size-38px);
+  }
+
+}
+@media (max-width:599px) {
+  .btn.tiny {
+    min-height: var(--size-44px);
+    font-size: var(--type-size-12px);
+  }
+
+  .iconbtn {
+    min-width: var(--size-44px);
+    min-height: var(--size-44px);
+  }
+
+}
+
+/* Destructive actions are opt-in and still require the feature's confirmation dialog. */
+.btn.danger {
+  background: var(--color-surface-card);
+  border-color: var(--color-action-danger);
+  color: var(--color-action-danger);
+}
+.btn.danger:hover:not(:disabled) {
+  background: var(--color-action-danger-soft);
+  border-color: var(--color-action-danger);
+}

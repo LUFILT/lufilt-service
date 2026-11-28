@@ -1,0 +1,3 @@
+.legal-page { padding-top: var(--space-32px); }
+.legal-page article { max-width: 760px; margin: 0 auto; }
+.legal-pending { padding-top: var(--space-24px); color: var(--color-text-secondary); }

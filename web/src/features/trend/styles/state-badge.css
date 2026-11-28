@@ -1,0 +1,23 @@
+/* A single owner for every trend-state badge. Geometry stays identical across states. */
+.trend-state-badge {
+  display: inline-flex;
+  width: 36px;
+  height: 22px;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  border-radius: 6px;
+  background: var(--color-status-neutral-surface);
+  color: var(--brand-muted);
+  font-size: var(--type-size-11px);
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: .025em;
+  white-space: nowrap;
+}
+.trend-state-badge svg { display: block; width: 16px; height: 16px; flex: none; }
+.trend-state-badge[data-state="RISING"] { color: var(--color-status-rising); background: var(--color-status-rising-surface); }
+.trend-state-badge[data-state="EMERGING"] { color: var(--color-status-emerging); background: var(--color-status-emerging-surface); }
+.trend-state-badge[data-state="PEAK"] { color: var(--color-status-peak); background: var(--color-status-peak-surface); }

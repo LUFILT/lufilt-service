@@ -1,0 +1,24 @@
+import { TrendStateBadge } from './TrendStateBadge';
+import { Input, Select } from '../../../shared/ui/FormControl';
+import { Button } from '../../../shared/ui/Button';
+import {useState} from 'react';
+import {ApiClient,object,query} from '../../../shared/api/client';
+import {useApiPages} from '../../../shared/hooks/useApiResource';
+import {CursorMore} from '../../../shared/ui/CursorMore';
+import {ResourcePanel} from '../../../shared/ui/ResourcePanel';
+import {Modal} from '../../../shared/ui/Modal';
+import type {TopicDetail,Series} from '../analysis';
+import {format,dateKst} from './TrendVisuals';
+const natureLabels={ORGANIC:['자발 확산','일반 채널 중심의 확산'],AD_IGNITED:['광고 후 확산','광고 이후 일반 채널 확산'],AD_DRIVEN:['광고 주도','광고 표시 영상 중심'],FLASH:['단기 반응','짧게 증가한 뒤 둔화']} as const;
+export function ForecastBasis({client,data,week,revision}:{client:ApiClient;data:TopicDetail;week?:Series;revision:number}){
+ const [open,setOpen]=useState(false);const days=week?.youtube??[];const sum=(v:typeof days)=>v.length===3&&v.every(x=>x!==null)?v.reduce((a,b)=>a+(b?.n??0),0):null;
+ const yt=data.platforms.find(p=>p.platform==='YOUTUBE');const ig=data.platforms.find(p=>p.platform==='INSTAGRAM');const naver=week?.naver??[];const f=data.forecast;
+ return <section className="panel35 forecast-basis" id="forecastBasis29"><div className="head35"><h2>전망 판단 기준</h2><Button size="small" onClick={()=>setOpen(true)}>지난 전망 검증 ↗</Button></div><dl className="facts35">{[['전일 대비 점수',format(f?.scoreDelta??data.forecastDelta??null,'점')],['YouTube · 7일',`${format(yt?.prevCount??null,'건')} → ${format(yt?.count??null,'건')} · ${format(yt?.growthPct??null,'%')}`],...(ig?[['Instagram · 7일',`${format(ig.count,'건')} · ${format(ig.growthPct,'%')}`]]:[]),['최근 증가 속도',`처음 3일 ${format(sum(days.slice(0,3)),'건')} → 마지막 3일 ${format(sum(days.slice(-3)),'건')}`],['검색 관심 · 7일',`${format(naver[0]??null)} → ${format(naver.at(-1)??null)} (동일 키워드)`],['첫 상승 판정',data.firstRisingAt?dateKst(data.firstRisingAt):'자료 없음'],['YouTube 채널',format(data.channels7d??null,'곳')],['전망 발표일',f?.asOfDate??'—']].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl><div className="risk35">{f?.flag==='EXPERIMENTAL'?'실험적 전망 · ':f?.flag==='HELD'?'전망 보류 · ':''}0~100점의 상승 전망 점수 · 콘텐츠 증가와 검색 흐름 등 데이터 기반</div>{open&&<ForecastDialog client={client} topicId={data.topicId} revision={revision} onClose={()=>setOpen(false)}/>}</section>;
+}
+export function NaturePanel({data}:{data:TopicDetail}){const label=Object.entries(natureLabels).find(([k])=>k===data.trendType)?.[1]?.[0];return <section className="panel35 nature-panel" id="nature35"><div className="head35"><h2>트렌드 성격</h2></div><div className="nature35">{Object.entries(natureLabels).map(([k,[name,desc]])=><div key={k} className={`nature-cell37 ${data.trendType===k?'active':''}`}><div><b>{name}</b>{data.trendType===k&&<span className="nature-current37">현재 분류</span>}</div><small>{desc}</small></div>)}</div><p className="nature-result35"><b>{label??'판단 보류'}</b> · <TrendStateBadge state={data.state}/></p><p className="muted35">광고 표시와 일반 채널의 확산 흐름을 바탕으로 분류하며 실제 광고 여부와 차이가 있을 수 있습니다.</p></section>;}
+export function ForecastDialog({client,topicId,revision,onClose}:{client:ApiClient;topicId?:string;revision:number;onClose:()=>void}){
+ const [date,setDate]=useState(''),[outcome,setOutcome]=useState(''),[threshold,setThreshold]=useState(60);
+ const r=useApiPages(client,'/public/forecasts'+query({topicId,asOfDate:date,outcome,threshold,limit:20}),revision,v=>`${String(v.topicId)}:${String(v.asOfDate)}`,false,false);
+ const restricted=r.data?.meta.restricted===true;
+ return <Modal title="지난 전망 검증" onClose={onClose}><div className="stack"><label>발표일 <Input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label><label>적중 기준 점수 <Input type="number" min={0} max={100} value={threshold} onChange={e=>setThreshold(Math.min(100,Math.max(0,Number(e.target.value))))}/></label><Select appearance="compact" aria-label="검증 결과" value={outcome} onChange={e=>setOutcome(e.target.value)}>{[['','전체'],['UP','상승'],['NOT_UP','비상승'],['PENDING','검증 대기'],['MISSING','판정 누락']].map(([k,v])=><option key={k} value={k}>{v}</option>)}</Select><div className="forecast-result-slot"><ResourcePanel resource={r} stable="content">{data=>{if(restricted)return <p className="empty">공개 승인 전입니다.</p>;const summary=data.meta.summary?object(data.meta.summary):{};return <><p className="small">적중 {String(summary.hits??'—')} / 평가 대상 {String(summary.eligible??'—')} · 기준 {threshold}점</p>{data.items.length?data.items.map(v=><div className="project-inline" key={`${String(v.topicId)}:${String(v.asOfDate)}`}><div><b>{String(v.name)} · {String(v.score??'—')}점</b><small>{String(v.asOfDate)} → {String(v.targetDate)} · {String(v.outcome)}</small></div></div>):<div className="empty">공개된 전망 검증 자료가 없습니다.</div>}</>;}}</ResourcePanel></div>{!restricted&&<CursorMore hasMore={!!r.data?.nextCursor} busy={r.busy} error={r.pageError} onMore={r.more}/>}</div></Modal>;
+}

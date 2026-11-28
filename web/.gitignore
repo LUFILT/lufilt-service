@@ -1,0 +1,23 @@
+# QA 검증 스크립트
+/scripts/qa/
+
+# 자료
+/docs/
+
+# 환경 변수 및 비밀 정보
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# 의존성 및 빌드 결과
+/node_modules/
+/dist/
+/coverage/
+
+# 개발 환경
+.idea/
+.vscode/

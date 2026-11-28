@@ -1,0 +1,31 @@
+/* layout — component-owned styles. Base and conditional variants share one source. */
+.page {
+  display: none;
+}
+
+.page.active {
+  display: block;
+}
+
+.main {
+  max-width: var(--size-1410px);
+  margin: 0 auto;
+  padding: 0 var(--space-32px) var(--space-92px);
+  background: var(--color-transparent);
+}
+
+@media (max-width:1180px) {
+  .main {
+    padding-inline: var(--space-25px);
+  }
+
+}
+@media (max-width:720px) {
+  .main {
+    padding: 0 var(--space-16px) var(--space-105px);
+  }
+
+}
+
+/* Do not expose the footer in place of a still-loading page. */
+.public-content { min-height: calc(100vh - var(--brand-header-height)); min-width: 0; }

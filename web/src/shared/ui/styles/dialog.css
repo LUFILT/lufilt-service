@@ -1,0 +1,101 @@
+/* dialog — component-owned styles. Base and conditional variants share one source. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--color-10233880);
+  z-index: var(--layer-80);
+  display: grid;
+  place-items: center;
+  padding: var(--space-20px);
+}
+
+.modal-head {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  margin-bottom: var(--modal-gap);
+  gap: var(--space-15px);
+}
+
+.modal-head h2 {
+  font-size: var(--type-size-23px);
+  letter-spacing: var(--type-tracking-neg-p04em);
+}
+
+.modal-head p {
+  font-size: var(--type-size-12px);
+  color: var(--color-text-secondary);
+  margin-top: var(--space-5px);
+}
+
+.modal .modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-8px);
+  margin-top: var(--space-22px);
+}
+
+.yt-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16/9;
+  background: var(--color-000000);
+  border-radius: var(--radius-8px);
+  overflow: hidden;
+}
+
+.yt-frame iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.modal {
+  width: min(var(--modal-width),100%);
+  max-height: 90vh;
+  overflow: auto;
+  background: var(--color-ffffff);
+  border-radius: var(--modal-radius);
+  box-shadow: var(--elevation-modal);
+  padding: var(--modal-padding);
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+.modal .stack {
+  display: grid;
+  gap: var(--space-12px);
+}
+
+.modal:has(.reference-preview) {
+  max-width: var(--size-760px);
+}
+
+.modal.modal-wide {
+  width: min(var(--size-760px,760px),100%);
+}
+
+.modal .yt-frame {
+  position: relative;
+  aspect-ratio: 16/9;
+  overflow: hidden;
+  border-radius: var(--control-radius);
+  background: var(--color-action-hover);
+}
+
+.modal .yt-frame iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+@media (max-width:720px) {
+  .modal {
+    padding: var(--space-20px);
+  }
+
+}

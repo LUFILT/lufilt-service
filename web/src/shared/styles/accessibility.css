@@ -1,0 +1,43 @@
+/* Final accessibility layer. A user preference must take precedence over animation styles. */
+[hidden], .hidden { display: none; }
+.sr {
+  position: absolute;
+  clip: rect(0 0 0 0);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+:where(button, a[href], input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: var(--stroke-width-2px) solid var(--brand-studio);
+  outline-offset: var(--space-3px);
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms;
+    transition-duration: .01ms;
+    scroll-behavior: auto;
+  }
+  .spot-card:hover, .fresh-card:hover, .cv:hover .cv-media > img, .cv:hover .cv-media > svg { transform: none; }
+}
+
+/* 헤더 입력의 키보드 포커스는 검색창 외곽에서 표시한다. 다른 입력에는 영향 없음. */
+.header-search-form:has(.header-search-input:focus-visible) {
+  outline: var(--stroke-width-2px) solid var(--color-action-primary);
+  outline-offset: -2px;
+}
+.header-search-input:focus-visible { outline: none; }
+
+/* 키보드 사용자만 필요할 때 노출한다. 일반 레이아웃에는 영향을 주지 않는다. */
+.skip-link {
+  position: fixed;
+  top: var(--space-8px);
+  left: var(--space-8px);
+  z-index: var(--layer-120);
+  transform: translateY(-200%);
+  background: var(--color-ffffff);
+  color: var(--brand-navy);
+  padding: var(--space-12px) var(--space-16px);
+  border: var(--stroke-width-2px) solid var(--brand-navy);
+  border-radius: var(--radius-8px);
+}
+.skip-link:focus-visible { transform: none; }

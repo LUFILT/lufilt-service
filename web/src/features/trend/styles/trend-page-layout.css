@@ -1,0 +1,64 @@
+/* 분야 탐색, 검색 결과, 상세 분석의 공통 레이아웃. */
+.trend-page-frame { padding-top:24px; min-height:calc(100vh - var(--brand-header-height)); }
+.trend-page-shell {
+  display:grid;
+  grid-template-columns:200px minmax(0,1fr);
+  gap:28px;
+  align-items:start;
+  min-width:0;
+}
+.trend-page-main { min-width:0; }
+.trend-page-sidebar {
+  position:sticky;
+  top:calc(var(--brand-header-height) + 24px);
+  height:calc(100vh - var(--brand-header-height) - 48px);
+  align-self:start;
+  min-width:0;
+  overflow-y:auto;
+  scrollbar-width:thin;
+  scrollbar-color:transparent transparent;
+  scrollbar-gutter:stable;
+  border-right:1px solid var(--brand-line);
+  padding-right:10px;
+}
+.trend-page-sidebar:hover,.trend-page-sidebar:focus-within { scrollbar-color:var(--brand-line) transparent; }
+.side-return {
+  display:block;
+  width:100%;
+  min-height:40px;
+  padding:8px 10px;
+  background:transparent;
+  border:0;
+  color:var(--color-action-primary);
+  text-align:left;
+  font:inherit;
+  font-size:14px;
+  font-weight:700;
+  cursor:pointer;
+  border-radius:7px;
+}
+.side-return:hover { background:var(--color-surface-soft); }
+.trend-side-content { border-top:1px solid var(--brand-line); margin-top:12px; padding-top:16px; }
+.side-title { font-size:12px; line-height:1.6; font-weight:700; color:var(--brand-muted); margin:0 10px 8px; }
+.side-title:not(:first-child) { margin-top:16px; }
+.trend-page-main .trend-page-eyebrow { margin:0 0 6px; color:var(--brand-muted); font-size:12px; font-weight:600; line-height:1.6; overflow-wrap:anywhere; }
+.trend-page-main .signal-title { margin:0; overflow-wrap:anywhere; }
+.phase9-mobile-history { display:none; }
+@media (max-width:1050px) {
+  .trend-page-shell { grid-template-columns:170px minmax(0,1fr); gap:18px; }
+}
+@media (max-width:940px) {
+  .trend-page-shell { grid-template-columns:minmax(0,1fr); gap:16px; }
+  .trend-page-sidebar { position:static; height:auto; overflow:visible; scrollbar-gutter:auto; border-right:0; border-bottom:1px solid var(--brand-line); padding:0 0 12px; display:flex; align-items:flex-start; gap:12px; }
+  .trend-page-sidebar .side-return { width:96px; flex:0 0 96px; min-height:44px; padding-inline:0; }
+  .trend-side-content { flex:1; min-width:0; margin:0; padding:0; border:0; }
+  .detail-history-desktop { display:none; }
+  .phase9-mobile-history { display:block; }
+  .phase9-mobile-history summary { min-height:44px; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:0 12px; border:1px solid var(--brand-line); border-radius:7px; font-size:13px; font-weight:600; color:var(--brand-muted); cursor:pointer; }
+  .phase9-mobile-history summary::after { content:'▾'; }
+  .phase9-mobile-history[open] summary::after { content:'▴'; }
+  .detail-history-mobile { padding:16px 0 0; }
+}
+@media (max-width:720px) {
+  .trend-page-frame { padding-top:16px; }
+}

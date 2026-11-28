@@ -1,0 +1,166 @@
+/* 상세 영상: 조회 조건과 카드 정보의 기준 위치를 고정한다. Studio 압축형은 제외. */
+.detail-main .d35 .evidence-standard {
+  container: evidence / inline-size;
+}
+.evidence-standard .heading23 .toolbar {
+  flex: 0 0 auto;
+  justify-content: flex-end;
+  min-width: 0;
+}
+.evidence-standard .heading23 .seg button {
+  inline-size: 48px;
+  padding-inline: 0;
+}
+.evidence-standard .heading23 .evidence-ad-filter {
+  inline-size: 146px;
+  max-inline-size: 100%;
+}
+.evidence-standard .evidence-day {
+  margin: 0;
+  font-size: var(--type-size-12px);
+  color: var(--brand-muted);
+  line-height: 18px;
+}
+/* 최소 한 행의 높이를 보존한다. 실제 결과가 더 많으면 다음 행을 자연스럽게 추가한다. */
+.evidence-standard .evidence-results {
+  --evidence-columns: 4;
+  --evidence-gap: 14px;
+  --evidence-content-height: 196px;
+  --evidence-button-height: 36px;
+  --evidence-row-height: calc((100cqw - (var(--evidence-columns) - 1) * var(--evidence-gap)) / var(--evidence-columns) * .5625 + 8px + var(--evidence-content-height));
+  min-block-size: var(--evidence-row-height);
+  display: grid;
+  align-items: start;
+  margin-top: var(--space-12px);
+}
+.detail-main .d35 .evidence-standard .related-grid30 {
+  grid-template-columns: repeat(var(--evidence-columns), minmax(0,1fr));
+  gap: var(--evidence-gap);
+  align-items: stretch;
+  margin-top: 0;
+}
+.detail-main .d35 .evidence-standard .evidence-card {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  grid-template-rows: auto var(--evidence-content-height);
+  gap: 8px;
+  overflow: visible;
+}
+.detail-main .d35 .evidence-card .evidence-card-content {
+  display: grid;
+  /* 제목 2줄, 채널/게시일 2줄, 광고, 재생 상태, 버튼 영역 */
+  grid-template-rows: 38px 36px 18px 18px 66px;
+  gap: 5px;
+  padding: 0;
+  min-width: 0;
+}
+.detail-main .d35 .evidence-card .evidence-title {
+  min-height: 0;
+  line-height: 19px;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+.evidence-card .evidence-meta {
+  display: grid;
+  grid-template-rows: repeat(2,18px);
+  min-width: 0;
+  color: var(--brand-muted);
+  font-size: var(--type-size-12px);
+  line-height: 18px;
+}
+.evidence-card .evidence-meta span {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.detail-main .d35 .evidence-card .evidence-ad,
+.detail-main .d35 .evidence-card .evidence-playback {
+  margin: 0;
+  line-height: 18px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.detail-main .d35 .evidence-card .evidence-actions {
+  display: grid;
+  grid-template-rows: 24px var(--evidence-button-height);
+  grid-template-columns: minmax(0,1fr);
+  justify-content: stretch;
+  align-content: start;
+  gap: 6px;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.evidence-card .evidence-source {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  font-size: var(--type-size-12px);
+}
+.detail-main .d35 .evidence-card .evidence-source a {
+  padding: 0;
+  margin: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  max-width: 100%;
+}
+.evidence-card .evidence-buttons {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  max-inline-size: 230px;
+  gap: 5px;
+}
+.detail-main .d35 .evidence-card .evidence-buttons .btn {
+  width: 100%;
+  min-width: 0;
+  height: var(--evidence-button-height);
+  padding: 0 2px;
+  white-space: nowrap;
+  font-size: var(--type-size-11px);
+}
+.evidence-standard .evidence-empty,
+.evidence-standard .evidence-results .api-state {
+  box-sizing: border-box;
+  min-block-size: var(--evidence-row-height);
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+.evidence-loading-cover {
+  aspect-ratio: 16/9;
+  background: var(--color-surface-soft);
+  border-radius: var(--radius-8px);
+}
+.evidence-loading-content {
+  display: grid;
+  grid-template-rows: 38px 36px 18px 18px 66px;
+  gap: 5px;
+  margin-top: 8px;
+}
+.evidence-loading-content > div {
+  background: var(--color-surface-hover);
+  border-radius: var(--radius-6px);
+  width: 70%;
+  height: 60%;
+}
+@container evidence (max-width: 819px) {
+  .evidence-standard .evidence-results { --evidence-columns: 2; }
+  .evidence-loading-card:nth-child(n+3) { display: none; }
+}
+@container evidence (max-width: 429px) {
+  .evidence-standard .heading23 { flex-wrap: wrap; }
+  .evidence-standard .heading23 .toolbar { flex: 0 0 100%; justify-content: flex-start; }
+  .evidence-standard .evidence-results { --evidence-columns: 1; }
+  .evidence-loading-card:nth-child(n+2) { display: none; }
+}
+@media (max-width: 720px) {
+  .evidence-standard .evidence-results { --evidence-button-height: 44px; --evidence-content-height: 204px; }
+  .detail-main .d35 .evidence-card .evidence-card-content,
+  .evidence-loading-content { grid-template-rows: 38px 36px 18px 18px 74px; }
+}

@@ -1,0 +1,93 @@
+/* typography — shared visual primitives. Feature-specific variants stay in their feature. */
+
+
+.strong {
+  font-weight: var(--type-weight-800);
+}
+
+.muted {
+  color: var(--color-text-secondary);
+  line-height: var(--type-leading-1p6);
+}
+
+.small {
+  font-size: var(--type-size-12px);
+  line-height: var(--type-leading-1p55);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--type-tracking-neg-p025em);
+}
+
+
+
+
+
+.topic-name {
+  letter-spacing: var(--type-tracking-neg-p03em);
+  cursor: pointer;
+  border: 0;
+  background: none;
+  padding: 0;
+  text-align: left;
+  line-height: var(--type-leading-1p45);
+  font-size: var(--type-size-15px);
+  font-weight: var(--type-weight-650);
+  color: var(--brand-deep);
+  text-decoration: none;
+}
+
+.topic-name:hover {
+  text-underline-offset: 3px;
+  color: var(--brand-navy);
+  text-decoration: underline;
+}
+
+
+
+@media (max-width:720px) {
+
+  .topic-name {
+    font-size: var(--type-size-16px);
+    padding: var(--space-12px) 0;
+    margin: var(--space-neg-12px) 0;
+  }
+}
+
+@media (max-width:599px) {
+
+
+  .topic-name {
+    min-height: var(--size-28px);
+  }
+
+  .small {
+    font-size: var(--type-size-12px);
+  }
+}
+
+/* Shared masthead, with a short brand rule. This is decoration, not a data chart. */
+.signal-title {
+  font-size: var(--signal-title-size);
+  font-weight: var(--signal-title-weight);
+  line-height: var(--signal-title-leading);
+  letter-spacing: var(--signal-title-tracking);
+  color: var(--brand-navy);
+}
+.signal-title::before {
+  content: "";
+  display: block;
+  width: 34px;
+  height: 4px;
+  background: var(--brand-clear-blue);
+  border-right: 7px solid var(--brand-apricot);
+  margin-bottom: 10px;
+}
+.signal-metric {
+  font-size: var(--signal-metric-size);
+  font-weight: var(--signal-metric-weight);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.025em;
+  line-height: 1.25;
+}
