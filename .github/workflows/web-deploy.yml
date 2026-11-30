@@ -17,8 +17,7 @@ permissions:
 
 env:
   WEB_DIR: web             # 모노레포 안의 프런트 폴더
-  BUILD_DIR: dist          # Vite 출력 폴더
-  NODE_VERSION: "24"
+  BUILD_DIR: dist          # Vite 출력 폴더 (Node 버전은 web/.nvmrc를 따름)
   ASSET_RETENTION_DAYS: "7"
 
 jobs:
@@ -43,14 +42,18 @@ jobs:
           AWS_WEB_DEPLOY_ROLE_ARN: ${{ secrets.AWS_WEB_DEPLOY_ROLE_ARN }}
           WEB_BUCKET: ${{ secrets.WEB_BUCKET }}
           WEB_DISTRIBUTION_ID: ${{ vars.WEB_DISTRIBUTION_ID }}
+          VITE_API_ORIGIN: ${{ vars.VITE_API_ORIGIN }}
         run: |
           missing=0
-          for name in AWS_REGION AWS_WEB_DEPLOY_ROLE_ARN WEB_BUCKET WEB_DISTRIBUTION_ID; do
+          for name in AWS_REGION AWS_WEB_DEPLOY_ROLE_ARN WEB_BUCKET WEB_DISTRIBUTION_ID VITE_API_ORIGIN; do
             if [ -z "${!name}" ]; then
               echo "::error::production 환경의 변수·시크릿 비어 있음: $name (lufilt-gitops/infra/github에서 terraform apply)"
               missing=1
             fi
           done
+          if [ -z "$VITE_API_ORIGIN" ]; then
+            echo "::error::VITE_API_ORIGIN은 lufilt-gitops/infra/web의 api_origin 값. web apply 뒤 github apply"
+          fi
           exit "$missing"
 
       - name: Checkout
@@ -61,7 +64,8 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          # package.json engines(node 22, npm 10)와 맞춤.
+          node-version-file: ${{ env.WEB_DIR }}/.nvmrc
           cache: npm
           cache-dependency-path: ${{ env.WEB_DIR }}/package-lock.json
 
@@ -69,16 +73,20 @@ jobs:
         working-directory: ${{ env.WEB_DIR }}
         run: npm ci
 
+      # web/AGENTS.md의 배포 전 필수 검사 (verify = lint → test → build)
+      - name: Lint and test
+        working-directory: ${{ env.WEB_DIR }}
+        run: |
+          npm run lint
+          npm test
+
       # AWS 자격 증명은 빌드 뒤에 받음
       - name: Build
         working-directory: ${{ env.WEB_DIR }}
         env:
-          API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          # 앱(src/app/main.tsx)이 읽는 API 출처. 없으면 화면에 설정 안내만 뜸
+          VITE_API_ORIGIN: ${{ vars.VITE_API_ORIGIN }}
         run: |
-          # 변수가 비어 있을 때 .env.production 값을 빈 문자열로 덮어쓰지 않도록 있을 때만 넘김
-          if [ -n "$API_BASE_URL" ]; then
-            export VITE_API_BASE_URL="$API_BASE_URL"
-          fi
           npm run build
           if [ ! -f "$BUILD_DIR/index.html" ] || [ ! -d "$BUILD_DIR/assets" ]; then
             echo "::error::빌드 결과에 $BUILD_DIR/index.html 또는 $BUILD_DIR/assets 가 없음"
