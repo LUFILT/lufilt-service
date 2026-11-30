@@ -1,0 +1,49 @@
+name: web-verify
+
+# 프런트를 바꾼 PR마다 web/AGENTS.md의 필수 검사(npm run verify = lint → test → build)를 돌림
+# 시크릿·AWS 권한을 쓰지 않음. 포크에서 온 PR도 읽기 권한으로만 돎
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "web/**"
+      - ".github/workflows/web-verify.yml"
+
+concurrency:
+  group: web-verify-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  WEB_DIR: web
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: ${{ env.WEB_DIR }}/.nvmrc
+          cache: npm
+          cache-dependency-path: ${{ env.WEB_DIR }}/package-lock.json
+
+      - name: Install
+        working-directory: ${{ env.WEB_DIR }}
+        run: npm ci
+
+      - name: Verify
+        working-directory: ${{ env.WEB_DIR }}
+        run: npm run verify
