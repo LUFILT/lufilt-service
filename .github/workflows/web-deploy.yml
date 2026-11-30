@@ -3,7 +3,6 @@ name: web-deploy
 on:
   push:
     branches: [main]
-    # 프런트(web/)나 이 워크플로가 바뀔 때만 배포. 폴더 이름을 바꾸면 아래 WEB_DIR도 같이
     paths:
       - "web/**"
       - ".github/workflows/web-deploy.yml"
@@ -26,6 +25,10 @@ jobs:
   deploy:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    # 배포 역할은 이 환경에서 실행된 job만 믿음. 환경은 main에서 시작한 실행만 받음
+    environment:
+      name: production
+      url: ${{ vars.SITE_URL }}
     permissions:
       contents: read
       id-token: write
@@ -34,18 +37,17 @@ jobs:
         shell: bash
 
     steps:
-      # 역할 ARN·버킷 이름에는 AWS 계정 ID가 들어 있어 시크릿으로 받음 (공개 저장소에서도 로그에 *** 로 가려짐)
-      - name: Check repository settings
+      - name: Check environment settings
         env:
           AWS_REGION: ${{ vars.AWS_REGION }}
           AWS_WEB_DEPLOY_ROLE_ARN: ${{ secrets.AWS_WEB_DEPLOY_ROLE_ARN }}
           WEB_BUCKET: ${{ secrets.WEB_BUCKET }}
-          WEB_DISTRIBUTION_ID: ${{ secrets.WEB_DISTRIBUTION_ID }}
+          WEB_DISTRIBUTION_ID: ${{ vars.WEB_DISTRIBUTION_ID }}
         run: |
           missing=0
           for name in AWS_REGION AWS_WEB_DEPLOY_ROLE_ARN WEB_BUCKET WEB_DISTRIBUTION_ID; do
             if [ -z "${!name}" ]; then
-              echo "::error::저장소 변수·시크릿 비어 있음: $name"
+              echo "::error::production 환경의 변수·시크릿 비어 있음: $name (lufilt-gitops/infra/github에서 terraform apply)"
               missing=1
             fi
           done
@@ -67,7 +69,7 @@ jobs:
         working-directory: ${{ env.WEB_DIR }}
         run: npm ci
 
-      # AWS 자격 증명은 빌드 뒤에 받음 (npm 스크립트가 자격 증명을 볼 수 없게)
+      # AWS 자격 증명은 빌드 뒤에 받음
       - name: Build
         working-directory: ${{ env.WEB_DIR }}
         env:
@@ -113,7 +115,7 @@ jobs:
 
       - name: Invalidate CloudFront
         env:
-          DISTRIBUTION_ID: ${{ secrets.WEB_DISTRIBUTION_ID }}
+          DISTRIBUTION_ID: ${{ vars.WEB_DISTRIBUTION_ID }}
         run: |
           aws cloudfront create-invalidation \
             --distribution-id "$DISTRIBUTION_ID" \
@@ -122,7 +124,6 @@ jobs:
             --output text
 
       # 이번 빌드에 없고 마지막 업로드가 ASSET_RETENTION_DAYS일보다 오래된 assets만 지움
-      # (배포 직전에 화면을 연 사용자가 옛 청크를 계속 받을 수 있게 남겨 둠)
       - name: Remove stale assets
         continue-on-error: true
         working-directory: ${{ env.WEB_DIR }}/${{ env.BUILD_DIR }}
