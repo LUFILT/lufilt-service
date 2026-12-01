@@ -6,9 +6,12 @@ name: backend-verify
 on:
   pull_request:
     branches: [main]
+  # main에 병합될 때도 빌드해 Gradle 캐시를 채움(PR 빌드는 main 캐시를 읽음)
+  push:
+    branches: [main]
 
 concurrency:
-  group: backend-verify-${{ github.event.pull_request.number }}
+  group: backend-verify-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -47,7 +50,12 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-          cache: gradle
+
+      - name: Set up Gradle
+        if: steps.changes.outputs.backend == 'true'
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-provider: basic
 
       - name: Build
         if: steps.changes.outputs.backend == 'true'
