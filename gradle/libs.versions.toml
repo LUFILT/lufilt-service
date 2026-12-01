@@ -20,6 +20,7 @@ postgresql = { module = "org.postgresql:postgresql" }
 testcontainers-postgresql = { module = "org.testcontainers:testcontainers-postgresql" }
 spring-jdbc = { module = "org.springframework:spring-jdbc" }
 spring-kafka = { module = "org.springframework.kafka:spring-kafka" }
+spring-test = { module = "org.springframework:spring-test" }
 jackson-databind = { module = "tools.jackson.core:jackson-databind" }
 slf4j-api = { module = "org.slf4j:slf4j-api" }
 awaitility = { module = "org.awaitility:awaitility" }

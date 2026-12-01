@@ -21,6 +21,7 @@ dependencies {
     testImplementation(libs.spring.boot.starter.webmvc.test)
     testImplementation(libs.archunit.junit6)
     testImplementation(testFixtures(project(":db")))   // 마이그레이션한 PG18과 서비스 로그인 계정
+    testImplementation(testFixtures(project(":lufilt-common")))   // 테스트 Kafka, 서비스 테스트 속성, 왕복 테스트
     testImplementation(libs.awaitility)
     testRuntimeOnly(libs.junit.platform.launcher)
 }

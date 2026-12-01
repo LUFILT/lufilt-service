@@ -3,6 +3,7 @@ package com.lufilt.collector.messaging.infra;
 import com.lufilt.collector.LufiltCollectorApplication;
 import com.lufilt.common.outbox.OutboxPublisher;
 import com.lufilt.common.pg.PgNotificationListener;
+import com.lufilt.common.testing.SharedKafka;
 import com.lufilt.db.MigratedPostgres;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.builder.SpringApplicationBuilder;
@@ -23,7 +24,7 @@ class MessagingLifecycleTests {
                         "--spring.datasource.url=" + login.url(),
                         "--spring.datasource.username=" + login.username(),
                         "--spring.datasource.password=" + login.password(),
-                        "--spring.kafka.bootstrap-servers=localhost:9092",   // 발행할 행이 없어 Kafka에 연결하지 않음
+                        "--spring.kafka.bootstrap-servers=" + SharedKafka.bootstrapServers(),
                         "--server.port=0");
 
         var listener = app.getBean(PgNotificationListener.class);
