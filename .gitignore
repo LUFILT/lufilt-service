@@ -80,10 +80,10 @@ replay_pid*
 .gradle/
 .kotlin/
 /build/
-/lufilt-*/build/
-/db/build/
+/build/
+/*/build/
 /out/
-/lufilt-*/out/
+/*/out/
 *.class
 *.jar
 !/gradle/wrapper/gradle-wrapper.jar
