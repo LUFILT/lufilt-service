@@ -1,0 +1,49 @@
+# LUFILT
+
+소셜 트렌드(YouTube·Instagram) 수집·판정 + LLM 기획(Studio) 웹 서비스. 모노레포, 서비스별 배포.
+
+- `lufilt-collector`: 수집 → Kafka 발행
+- `lufilt-worker`: Kafka 소비, 저장, 정제, 판정 Job
+- `lufilt-api`: API, SSE 알림, Studio, 크레딧, 결제
+- `lufilt-common`: 이벤트 봉투, 오류 코드, 로깅 (도메인 로직 금지)
+
+## 패키지 구조
+- `com.lufilt.<서비스>.<기능>.{domain,application,infra,web}`: 기능별 패키지 안에 계층을 둠
+- 의존 방향: web·infra → application → domain. domain은 스프링·JPA 없는 순수 Java (`ArchitectureTest`가 검사)
+- infra는 DB·Kafka·Redis·외부 API·스케줄러, web은 HTTP 컨트롤러·DTO. 서비스 모듈끼리는 의존하지 않음(공통은 `lufilt-common`만)
+
+## 설계 문서 (전체를 읽지 말 것)
+- `docs/design/INDEX.md`에서 작업에 맞는 파일만 열고, 용어·표·API는 먼저 `grep -rn "<키워드>" docs/design/`
+- DB 표는 `docs/design/schema-map.md`에서 위치를 찾고 `db/migration/V1__init.sql`은 그 줄 범위만 읽음
+- `docs/design/`은 원본(Claude Docs 설계서)에서 만든 파일이라 고치지 않음. 설계와 코드가 다르면 임의로 맞추지 말고 알릴 것
+
+## 스택·명령어
+- Java 25, Spring Boot 4, PostgreSQL 18, Flyway, Kafka, Redis
+- 모듈 테스트: `./gradlew :lufilt-api:test`
+- 로컬 인프라: `docker compose up -d`
+
+## 프로젝트 규칙
+- 자동 증가(순번) ID 금지. 새 행 ID는 `uuidv7()`, 외부 ID·시각·코드가 키인 표는 그 값을 키로 씀
+- 다른 서비스 스키마는 `_v1` 뷰로만 읽음
+- 요청 처리 중 다른 서비스 HTTP 호출 금지 (서비스 간은 Kafka·`_v1` 뷰만)
+- 트렌드 조회 API는 미리 만든 스냅샷만 읽음(캐시 우선, 없으면 스냅샷 테이블), 요청 시점 집계 금지
+  - 사용자 데이터(관심 목록·크레딧·프로젝트)는 DB 직접 조회 허용
+- 트랜잭션 안에서 외부 API(YouTube, Instagram, LLM, PG) 호출 금지, 외부 호출엔 타임아웃 필수
+- API 키·비밀값은 코드·커밋·로그·출력 어디에도 남기지 않음 (다른 모든 규칙보다 우선)
+  - 값은 환경 변수로만 받고, 설정 파일엔 `${YOUTUBE_API_KEY}` 같은 자리 표시만
+  - 비밀값을 담는 record·클래스는 `toString()`을 재정의해 값 숨김 (record 기본 toString은 값을 그대로 출력)
+  - 비밀값이 필요한 확인은 값 출력 대신 존재 여부만 확인
+- 로그는 모두 남김(JSON, `traceId`·`eventId`), 단 비밀값은 `****`로 가리고 남김
+  - 예) 외부 API 호출 로그: URL·상태 코드·소요 시간은 남기고, `key=` 파라미터·`Authorization` 헤더 값은 가림
+- 테스트는 단위 테스트 기본: domain·application은 스프링 없이, 외부 연동은 가짜 구현으로
+- 통합 테스트는 쿼리·Kafka 리스너·동시성 검증에만, Testcontainers 실제 PG18·Kafka·Redis (H2 금지)
+- 실패 테스트를 끄거나 단언을 약하게 바꿔 통과시키지 말 것
+
+## 작업 방식
+- 이슈 하나씩, 범위 밖 수정 금지
+- 파일 3개 이상 바뀌면 계획 먼저
+- 최상위에 새 파일·폴더를 만들면 `.gitignore` 허용 목록에 `!/이름`을 추가 (기본은 모두 무시라 안 하면 커밋되지 않음)
+- DB·결제·크레딧은 추측 금지, 질문할 것
+- 빌드·테스트 로그는 통째로 읽지 말고 실패 부분만 (예: `./gradlew test 2>&1 | tail -50`)
+- 이슈를 마치면 결정·남은 일을 PR 본문에 정리 (다음 세션은 그것만 읽고 시작)
+- 커밋: `feat(collector): 한국어 요약`, 커밋·푸시·PR은 요청받았을 때만

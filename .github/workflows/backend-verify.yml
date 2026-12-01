@@ -1,0 +1,54 @@
+name: backend-verify
+
+# 필수 검사(backend-verify)라 모든 PR에서 돌아 결과를 남김. 경로 필터를 걸면 백엔드를 안 바꾼 PR이 검사 대기에서 멈춤
+# 백엔드 파일이 바뀐 PR만 ./gradlew build(컴파일, 단위·아키텍처 테스트, bootJar)를 돌리고, 나머지는 빌드 단계를 건너뜀
+# 시크릿을 쓰지 않음. 포크에서 온 PR도 읽기 권한으로만 돎
+on:
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: backend-verify-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend-verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2  # PR 병합 커밋과 첫 부모(main)를 비교
+          persist-credentials: false
+
+      - name: Detect backend changes
+        id: changes
+        run: |
+          changed=$(git diff --name-only HEAD^1 HEAD)
+          if grep -qE '^(lufilt-[a-z0-9-]+/|gradle/|db/|gradlew(\.bat)?$|(settings|build)\.gradle\.kts$|gradle\.properties$|\.github/workflows/backend-verify\.yml$)' <<< "$changed"; then
+            echo "backend=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "backend=false" >> "$GITHUB_OUTPUT"
+            echo "백엔드 변경 없음: 빌드 단계 건너뜀"
+          fi
+
+      # 모듈 툴체인(Java 25)과 같은 JDK를 깔아 둠. Gradle이 이 JDK를 찾아 foojay 다운로드를 하지 않음
+      - name: Set up Java
+        if: steps.changes.outputs.backend == 'true'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: gradle
+
+      - name: Build
+        if: steps.changes.outputs.backend == 'true'
+        run: ./gradlew build --no-daemon

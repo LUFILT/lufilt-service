@@ -1,13 +1,11 @@
 name: web-verify
 
-# 프런트를 바꾼 PR마다 web/AGENTS.md의 필수 검사(npm run verify = lint → test → build)를 돌림
+# 필수 검사(web-verify)라 모든 PR에서 돌아 결과를 남김. 경로 필터를 걸면 web/을 안 바꾼 PR이 검사 대기에서 멈춤
+# web/이나 web 워크플로가 바뀐 PR만 web/AGENTS.md의 필수 검사(npm run verify = lint → test → build)를 돌리고, 나머지는 검사 단계를 건너뜀
 # 시크릿·AWS 권한을 쓰지 않음. 포크에서 온 PR도 읽기 권한으로만 돎
 on:
   pull_request:
     branches: [main]
-    paths:
-      - "web/**"
-      - ".github/workflows/web-verify.yml"
 
 concurrency:
   group: web-verify-${{ github.event.pull_request.number }}
@@ -20,7 +18,7 @@ env:
   WEB_DIR: web
 
 jobs:
-  verify:
+  web-verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
@@ -31,9 +29,22 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 2  # PR 병합 커밋과 첫 부모(main)를 비교
           persist-credentials: false
 
+      - name: Detect web changes
+        id: changes
+        run: |
+          changed=$(git diff --name-only HEAD^1 HEAD)
+          if grep -qE '^(web/|\.github/workflows/web-(verify|deploy)\.yml$)' <<< "$changed"; then
+            echo "web=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "web=false" >> "$GITHUB_OUTPUT"
+            echo "web 변경 없음: 검사 단계 건너뜀"
+          fi
+
       - name: Set up Node
+        if: steps.changes.outputs.web == 'true'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: ${{ env.WEB_DIR }}/.nvmrc
@@ -41,9 +52,11 @@ jobs:
           cache-dependency-path: ${{ env.WEB_DIR }}/package-lock.json
 
       - name: Install
+        if: steps.changes.outputs.web == 'true'
         working-directory: ${{ env.WEB_DIR }}
         run: npm ci
 
       - name: Verify
+        if: steps.changes.outputs.web == 'true'
         working-directory: ${{ env.WEB_DIR }}
         run: npm run verify

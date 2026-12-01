@@ -1,7 +1,102 @@
+# =====================================================================
+# 공개 저장소용 설정
+#   1. 최상위는 허용 목록에 있는 것만 커밋
+#   2. 허용한 폴더 안에서도 비밀값·덤프·빌드 결과는 무시
+# =====================================================================
 
-# IDE, OS
+# ===== 1. 최상위 허용 목록 =====
+/*
+!/.gitignore
+!/.gitattributes
+!/.github/
+!/.claude/
+!/CLAUDE.md
+!/README.md
+!/LICENSE
+!/settings.gradle.kts
+!/build.gradle.kts
+!/gradle.properties
+!/gradle/
+!/gradlew
+!/gradlew.bat
+!/compose.yaml
+!/db/
+!/scripts/
+!/lufilt-common/
+!/lufilt-collector/
+!/lufilt-worker/
+!/lufilt-api/
+!/web/
+# docs/는 허용하지 않음
+
+# ===== 2. 비밀값 =====
+# 값이 없는 예시 파일은 env.example(점 없이)로 둠
+.env
+.env.*
+*.env
+# PC마다 다른 값과 비밀값은 application-local.yml에만 둠
+application-local*
+application-secret*
+*.pem
+*.key
+*.p8
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.ppk
+id_rsa*
+id_ed25519*
+id_ecdsa*
+client_secret*.json
+credentials*.json
+service-account*.json
+http-client.private.env.json
+rest-client.private.env.json
+kubeconfig
+kubeconfig.yaml
+kubeconfig.yml
+*.kubeconfig
+k3s.yaml
+.kube/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+*.tfplan
+.terraform/
+
+# ===== 3. 덤프·로그 =====
+*.log
+*.hprof
+*.jfr
+hs_err_pid*
+replay_pid*
+*.dump
+*.sql.gz
+*.backup
+
+# ===== 4. 빌드 결과 =====
+.gradle/
+.kotlin/
+/build/
+/lufilt-*/build/
+/out/
+/lufilt-*/out/
+*.class
+*.jar
+!/gradle/wrapper/gradle-wrapper.jar
+
+# ===== 5. IDE·OS·Claude Code 개인 설정 =====
 .idea/
 *.iml
+*.ipr
+*.iws
 .vscode/
 .DS_Store
 Thumbs.db
+Desktop.ini
+*.swp
+*~
+/.claude/settings.local.json
+CLAUDE.local.md

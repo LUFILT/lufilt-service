@@ -1,0 +1,6 @@
+spring:
+  application:
+    name: lufilt-collector
+
+server:
+  port: ${SERVER_PORT:8081}   # 로컬에서 세 서비스를 함께 띄워도 겹치지 않게 서비스마다 기본값이 다름
