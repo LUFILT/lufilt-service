@@ -1,6 +1,24 @@
 spring:
   application:
     name: lufilt-worker
+  # 값은 환경 변수로만 받음. 계정은 인프라가 만든 서비스 로그인 계정(lufilt_worker 역할)
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 8   # 설계 core-3.6
+      data-source-properties:
+        options: "-c idle_in_transaction_session_timeout=10s"
+  # 마이그레이션은 PreSync Job에서 마이그레이션 계정으로만 함
+  flyway:
+    enabled: false
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
+    producer:
+      acks: all
+      properties:
+        enable.idempotence: true
 
 server:
   port: ${SERVER_PORT:8082}   # 로컬에서 세 서비스를 함께 띄워도 겹치지 않게 서비스마다 기본값이 다름
