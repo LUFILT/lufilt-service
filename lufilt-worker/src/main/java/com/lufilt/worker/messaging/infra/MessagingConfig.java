@@ -1,5 +1,7 @@
 package com.lufilt.worker.messaging.infra;
 
+import com.lufilt.common.consume.ProcessedEventHandler;
+import com.lufilt.common.consume.RetryTopics;
 import com.lufilt.common.outbox.OutboxPublisher;
 import com.lufilt.common.outbox.OutboxWriter;
 import com.lufilt.common.pg.PgNotificationListener;
@@ -10,12 +12,14 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.SimpleDriverDataSource;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.retrytopic.RetryTopicConfiguration;
+import org.springframework.transaction.PlatformTransactionManager;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Duration;
 import java.util.UUID;
 
-/** outbox 쓰기·발행과 Pod의 LISTEN 연결. 설계: docs/design/arch-1.5-kafka.md, core-3.6-db-load.md */
+/** outbox 쓰기·발행, 멱등 소비·재시도 토픽, Pod의 LISTEN 연결. 설계: docs/design/arch-1.5-kafka.md, core-3.6-db-load.md */
 @Configuration(proxyBeanMethods = false)
 class MessagingConfig {
 
@@ -44,5 +48,19 @@ class MessagingConfig {
         var instanceId = (host.length() > 55 ? host.substring(0, 55) : host) + "-" + UUID.randomUUID().toString().substring(0, 8);
         return new OutboxPublisher(jdbc, kafka, listener, OUTBOX_SCHEMA, instanceId,
                 new OutboxPublisher.Settings(batchSize, pollInterval, shutdownTimeout));
+    }
+
+    /** 레코드 리스너용 멱등 소비(processed_event). 수집 토픽 묶음 리스너는 따로(consumer_offset·failed_event) */
+    @Bean
+    ProcessedEventHandler processedEventHandler(JdbcClient jdbc, PlatformTransactionManager txManager, JsonMapper json,
+                                                @Value("${spring.kafka.consumer.group-id}") String consumerGroup) {
+        return new ProcessedEventHandler(jdbc, txManager, json, OUTBOX_SCHEMA, consumerGroup);
+    }
+
+    /** 모든 레코드 리스너에 적용: 1분·10분 뒤 재시도, 그래도 실패하면 DLT */
+    @Bean
+    RetryTopicConfiguration retryTopicConfiguration(KafkaTemplate<String, String> kafka,
+                                                    @Value("${lufilt.kafka.retry.first-delay:1m}") Duration firstDelay) {
+        return RetryTopics.configuration(kafka, firstDelay);
     }
 }

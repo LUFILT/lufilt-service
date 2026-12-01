@@ -1,6 +1,6 @@
 package com.lufilt.api;
 
-import com.lufilt.db.MigratedPostgres;
+import com.lufilt.common.testing.ServiceTestProperties;
 import com.zaxxer.hikari.HikariDataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,15 +17,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest
 class LufiltApiApplicationTests {
 
-    static final MigratedPostgres.Login LOGIN = MigratedPostgres.createLogin("lufilt_api");
+    static String login;
 
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", LOGIN::url);
-        registry.add("spring.datasource.username", LOGIN::username);
-        registry.add("spring.datasource.password", LOGIN::password);
-        // 이 테스트는 Kafka에 연결하지 않음(발행·소비 테스트는 Kafka 컨테이너 사용)
-        registry.add("spring.kafka.bootstrap-servers", () -> "localhost:9092");
+        login = ServiceTestProperties.register(registry, "lufilt_api");
     }
 
     @Autowired
@@ -36,7 +32,7 @@ class LufiltApiApplicationTests {
 
     @Test
     void 서비스_로그인_계정으로_접속() {
-        assertThat(jdbc.sql("SELECT current_user").query(String.class).single()).isEqualTo(LOGIN.username());
+        assertThat(jdbc.sql("SELECT current_user").query(String.class).single()).isEqualTo(login);
         assertThat(jdbc.sql("SELECT pg_has_role(current_user, 'lufilt_api', 'MEMBER')").query(Boolean.class).single()).isTrue();
         assertThat(jdbc.sql("SELECT rolsuper OR rolcreaterole OR rolcreatedb FROM pg_roles WHERE rolname = current_user")
                 .query(Boolean.class).single()).isFalse();

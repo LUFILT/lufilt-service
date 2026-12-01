@@ -22,6 +22,11 @@ spring:
       acks: all
       properties:
         enable.idempotence: true
+    consumer:
+      group-id: ${spring.application.name}
+      auto-offset-reset: earliest   # 새 그룹도 앞서 발행된 이벤트를 놓치지 않음
+    listener:
+      ack-mode: record   # 업무 트랜잭션 커밋 뒤 레코드마다 오프셋 커밋
 
 server:
   port: ${SERVER_PORT:8082}   # 로컬에서 세 서비스를 함께 띄워도 겹치지 않게 서비스마다 기본값이 다름

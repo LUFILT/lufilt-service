@@ -1,0 +1,20 @@
+package com.lufilt.collector.messaging.infra;
+
+import com.lufilt.common.testing.EventRoundTripTest;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+
+/** lufilt-collector 이벤트 왕복(본문은 EventRoundTripTest) */
+@SpringBootTest
+class CollectorEventRoundTripTest extends EventRoundTripTest {
+
+    @DynamicPropertySource
+    static void properties(DynamicPropertyRegistry registry) {
+        registerProperties(registry, "lufilt_collector");
+    }
+
+    CollectorEventRoundTripTest() {
+        super("collection", "lufilt-collector");
+    }
+}
