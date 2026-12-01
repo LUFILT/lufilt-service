@@ -81,6 +81,7 @@ replay_pid*
 .kotlin/
 /build/
 /lufilt-*/build/
+/db/build/
 /out/
 /lufilt-*/out/
 *.class
