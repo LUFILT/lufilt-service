@@ -1,0 +1,48 @@
+package com.lufilt.worker.messaging.infra;
+
+import com.lufilt.common.outbox.OutboxPublisher;
+import com.lufilt.common.outbox.OutboxWriter;
+import com.lufilt.common.pg.PgNotificationListener;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.jdbc.autoconfigure.DataSourceProperties;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.SimpleDriverDataSource;
+import org.springframework.kafka.core.KafkaTemplate;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.time.Duration;
+import java.util.UUID;
+
+/** outbox 쓰기·발행과 Pod의 LISTEN 연결. 설계: docs/design/arch-1.5-kafka.md, core-3.6-db-load.md */
+@Configuration(proxyBeanMethods = false)
+class MessagingConfig {
+
+    /** lufilt-worker의 outbox 스키마 */
+    static final String OUTBOX_SCHEMA = "analysis";
+
+    /** Pod당 LISTEN 전용 연결 1개(커넥션 풀 밖). 채널별로 나눠 씀 */
+    @Bean
+    PgNotificationListener pgNotificationListener(DataSourceProperties properties) {
+        var dataSource = properties.initializeDataSourceBuilder().type(SimpleDriverDataSource.class).build();
+        return new PgNotificationListener(dataSource, Duration.ofSeconds(5));
+    }
+
+    @Bean
+    OutboxWriter outboxWriter(JdbcClient jdbc, JsonMapper json) {
+        return new OutboxWriter(jdbc, json, OUTBOX_SCHEMA);
+    }
+
+    @Bean
+    OutboxPublisher outboxPublisher(JdbcClient jdbc, KafkaTemplate<String, String> kafka, PgNotificationListener listener,
+                                    @Value("${HOSTNAME:${spring.application.name}}") String host,
+                                    @Value("${lufilt.outbox.batch-size:100}") int batchSize,
+                                    @Value("${lufilt.outbox.poll-interval:10s}") Duration pollInterval,
+                                    @Value("${spring.lifecycle.timeout-per-shutdown-phase}") Duration shutdownTimeout) {
+        // 같은 이름으로 다시 뜬 프로세스와 구분하려고 무작위 값을 붙임(claimed_by 64자 이하)
+        var instanceId = (host.length() > 55 ? host.substring(0, 55) : host) + "-" + UUID.randomUUID().toString().substring(0, 8);
+        return new OutboxPublisher(jdbc, kafka, listener, OUTBOX_SCHEMA, instanceId,
+                new OutboxPublisher.Settings(batchSize, pollInterval, shutdownTimeout));
+    }
+}
