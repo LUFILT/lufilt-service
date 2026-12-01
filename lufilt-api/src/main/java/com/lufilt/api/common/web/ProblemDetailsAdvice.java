@@ -68,9 +68,9 @@ public class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
             case 404 -> Optional.of(ErrorCode.NOT_FOUND);
             case 405 -> Optional.of(ErrorCode.METHOD_NOT_ALLOWED);
             case 415 -> Optional.of(ErrorCode.UNSUPPORTED_MEDIA_TYPE);
-            default -> status.is5xxServerError()
-                    ? Optional.of(ErrorCode.INTERNAL_ERROR)
-                    : Optional.empty();
+            case 500 -> Optional.of(ErrorCode.INTERNAL_ERROR);
+            // 503은 원인(reasonCode)이 필요해 LufiltException.upstreamUnavailable로만 응답한다
+            default -> Optional.empty();
         };
     }
 }
