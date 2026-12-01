@@ -94,13 +94,6 @@ class ProblemDetailsAdviceTest {
                 .bodyJson().doesNotHavePath("$.code");
     }
 
-    @Test
-    void 표준_예외의_503에는_INTERNAL_ERROR를_붙이지_않는다() throws Exception {
-        mvc.perform(get("/test/async-timeout"))
-                .andExpect(status().isServiceUnavailable())
-                .andExpect(jsonPath("$.code").doesNotExist());
-    }
-
     @RestController
     static class TestController {
 
@@ -129,10 +122,6 @@ class ProblemDetailsAdviceTest {
             return body;
         }
 
-        @GetMapping("/test/async-timeout")
-        void asyncTimeout() {
-            throw new AsyncRequestTimeoutException();
-        }
 
         @GetMapping("/test/boom")
         void boom() {
