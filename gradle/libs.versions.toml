@@ -12,6 +12,7 @@ junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
 # Spring Boot 4는 JUnit 6을 쓰므로 junit5가 아니라 junit6 아티팩트
 archunit-junit6 = { module = "com.tngtech.archunit:archunit-junit6", version.ref = "archunit" }
+assertj-core = { module = "org.assertj:assertj-core" }
 
 [plugins]
 spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
