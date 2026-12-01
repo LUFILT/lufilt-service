@@ -19,6 +19,5 @@ testcontainers-postgresql = { module = "org.testcontainers:testcontainers-postgr
 testcontainers-junit-jupiter = { module = "org.testcontainers:testcontainers-junit-jupiter" }
 assertj-core = { module = "org.assertj:assertj-core" }
 
-
 [plugins]
 spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
