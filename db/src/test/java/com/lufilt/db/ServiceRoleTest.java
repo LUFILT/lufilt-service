@@ -4,9 +4,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.sql.SQLException;
 import java.util.HashMap;
@@ -23,7 +20,6 @@ import static org.assertj.core.api.Assertions.catchThrowableOfType;
  * 역할·권한 자체는 V1에 있고, 여기서는 마이그레이션 계정으로 적용한 결과가 의도대로인지만 본다.
  * 설계: docs/design/core-3.3-db-rules.md
  */
-@Testcontainers
 class ServiceRoleTest {
 
     /** 권한 부족 SQLSTATE(insufficient_privilege) */
@@ -37,22 +33,16 @@ class ServiceRoleTest {
     /** 서비스마다 outbox_event가 있는 자기 스키마 */
     static final Map<String, String> OWN_SCHEMA = Map.of(COLLECTOR, "collection", WORKER, "analysis", API, "account");
 
-    @Container
-    static final PostgreSQLContainer PG = MigratedPostgres.container();
-
-    static JdbcClient admin;
+    static final JdbcClient admin = JdbcClient.create(MigratedPostgres.superuser());
+    static final Map<String, MigratedPostgres.Login> logins = new HashMap<>();
     static final Map<String, JdbcClient> services = new HashMap<>();
 
     @BeforeAll
     static void setUp() {
-        MigratedPostgres.migrate(PG);
-        admin = MigratedPostgres.superuser(PG);
         for (var role : SERVICES) {
-            var password = MigratedPostgres.randomPassword();
-            // 인프라 방식: 로그인 계정을 만들고 서비스 역할을 부여(바인드 변수 불가, 값은 UUID)
-            admin.sql("CREATE ROLE " + login(role) + " LOGIN PASSWORD '" + password + "'").update();
-            admin.sql("GRANT " + role + " TO " + login(role)).update();
-            services.put(role, JdbcClient.create(MigratedPostgres.dataSource(PG, login(role), password)));
+            var login = MigratedPostgres.createLogin(role);
+            logins.put(role, login);
+            services.put(role, JdbcClient.create(login.dataSource()));
         }
     }
 
@@ -138,7 +128,7 @@ class ServiceRoleTest {
     }
 
     static String login(String role) {
-        return role + "_login";
+        return logins.get(role).username();
     }
 
     /** 표의 첫 컬럼을 자기 값으로 바꾸는 UPDATE(행은 바꾸지 않고 UPDATE 권한만 확인) */

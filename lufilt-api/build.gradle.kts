@@ -14,9 +14,13 @@ dependencies {
     implementation(project(":lufilt-common"))
     implementation(libs.spring.boot.starter.webmvc)
     implementation(libs.spring.boot.starter.actuator)
+    implementation(libs.spring.boot.starter.jdbc)
+    implementation(libs.spring.boot.starter.kafka)
+    runtimeOnly(libs.postgresql)
 
     testImplementation(libs.spring.boot.starter.webmvc.test)
     testImplementation(libs.archunit.junit6)
+    testImplementation(testFixtures(project(":db")))   // 마이그레이션한 PG18과 서비스 로그인 계정
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 

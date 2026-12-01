@@ -10,7 +10,7 @@
 ## 패키지 구조
 - `com.lufilt.<서비스>.<기능>.{domain,application,infra,web}`: 기능별 패키지 안에 계층을 둠
 - 의존 방향: web·infra → application → domain. domain은 스프링·JPA 없는 순수 Java (`ArchitectureTest`가 검사)
-- infra는 DB·Kafka·Redis·외부 API·스케줄러, web은 HTTP 컨트롤러·DTO. 서비스 모듈끼리는 의존하지 않음(공통은 `lufilt-common`만)
+- infra는 DB·Kafka·Redis·외부 API·스케줄러, web은 HTTP 컨트롤러·DTO. 서비스 모듈끼리는 의존하지 않음(공통은 `lufilt-common`만) (테스트의 testFixtures(project(":db"))는 예외)
 
 ## 설계 문서 (전체를 읽지 말 것)
 - `docs/design/INDEX.md`에서 작업에 맞는 파일만 열고, 용어·표·API는 먼저 `grep -rn "<키워드>" docs/design/`

@@ -1,14 +1,9 @@
 package com.lufilt.db;
 
-import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.MigrationInfo;
 import org.flywaydb.core.api.MigrationState;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.util.List;
 
@@ -18,7 +13,6 @@ import static org.assertj.core.api.Assertions.assertThat;
  * 빈 PG18에 db/migration을 마이그레이션 계정으로 적용한 결과를 확인한다(적용 방식은 MigratedPostgres).
  * 설계: docs/design/core-3.3-db-rules.md
  */
-@Testcontainers
 class MigrationTest {
 
     static final List<String> BATCH_TABLES = List.of(
@@ -27,21 +21,11 @@ class MigrationTest {
     static final List<String> BATCH_SEQUENCES = List.of(
             "batch_step_execution_seq", "batch_job_execution_seq", "batch_job_instance_seq");
 
-    @Container
-    static final PostgreSQLContainer PG = MigratedPostgres.container();
-
-    static Flyway flyway;
-    static JdbcClient db;
-
-    @BeforeAll
-    static void migrate() {
-        flyway = MigratedPostgres.migrate(PG);
-        db = MigratedPostgres.superuser(PG);
-    }
+    final JdbcClient db = JdbcClient.create(MigratedPostgres.superuser());
 
     @Test
     void V1과_V2가_모두_성공() {
-        var info = flyway.info();
+        var info = MigratedPostgres.flyway().info();
 
         assertThat(info.applied())
                 .extracting(m -> m.getVersion().getVersion())

@@ -1,7 +1,9 @@
-// 테스트 전용 모듈: db/migration의 SQL을 Testcontainers PG18에 Flyway로 적용해 본다.
-// 운영 적용은 PreSync Job이 공식 Flyway 이미지로 한다(이 모듈은 배포 산출물이 없음)
+// 마이그레이션 SQL(db/migration) 검증 모듈. 배포 산출물은 없음(운영 적용은 PreSync Job의 공식 Flyway 이미지)
+// - test: V1·V2 적용과 서비스 계정 권한 검증
+// - testFixtures: 마이그레이션한 PG18과 서비스 로그인 계정을 다른 모듈 테스트에 제공
 plugins {
     java
+    `java-test-fixtures`
 }
 
 java {
@@ -11,21 +13,27 @@ java {
 }
 
 dependencies {
-    testImplementation(platform(libs.spring.boot.dependencies))
-    testImplementation(libs.flyway.core)
-    testImplementation(libs.flyway.database.postgresql)
-    testImplementation(libs.postgresql)
-    testImplementation(libs.testcontainers.postgresql)
-    testImplementation(libs.testcontainers.junit.jupiter)
+    // MigratedPostgres 공개 메서드에 드러나는 타입(Flyway)만 api
+    testFixturesApi(platform(libs.spring.boot.dependencies))
+    testFixturesApi(libs.flyway.core)
+    testFixturesImplementation(libs.flyway.database.postgresql)
+    testFixturesImplementation(libs.postgresql)
+    testFixturesImplementation(libs.testcontainers.postgresql)
+    testFixturesImplementation(libs.spring.jdbc)
+
     testImplementation(libs.spring.jdbc)
     testImplementation(libs.assertj.core)
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
+// SQL을 클래스패스 db/migration으로 넣어 어느 모듈 테스트에서든 Flyway가 읽게 함
+tasks.named<ProcessResources>("processTestFixturesResources") {
+    from("migration") {
+        into("db/migration")
+    }
+}
+
 tasks.test {
     useJUnitPlatform()
-    // SQL 파일이 바뀌면 테스트를 다시 돌림
-    inputs.dir("migration")
-    systemProperty("lufilt.migrationDir", file("migration").absolutePath)
 }
