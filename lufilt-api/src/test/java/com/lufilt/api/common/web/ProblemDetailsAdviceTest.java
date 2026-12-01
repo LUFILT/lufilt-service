@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.context.request.async.AsyncRequestTimeoutException;
 
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.containsString;
@@ -86,8 +87,20 @@ class ProblemDetailsAdviceTest {
                 .andExpect(content().string(not(containsString("내부 비밀"))));
     }
 
+    @Test
+    void 표준_예외의_503에는_INTERNAL_ERROR를_붙이지_않는다() throws Exception {
+        mvc.perform(get("/test/async-timeout"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.code").doesNotExist());
+    }
+
     @RestController
     static class TestController {
+
+        @GetMapping("/test/async-timeout")
+        void asyncTimeout() throws AsyncRequestTimeoutException {
+            throw new AsyncRequestTimeoutException();
+        }
 
         @GetMapping("/test/edit-conflict")
         void editConflict() {
