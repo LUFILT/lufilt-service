@@ -2,12 +2,8 @@ package com.lufilt.common.error;
 
 import org.junit.jupiter.api.Test;
 
-import java.util.Arrays;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 class LufiltExceptionTest {
 
@@ -15,9 +11,9 @@ class LufiltExceptionTest {
     void 코드만_주면_메시지는_코드_이름() {
         var e = new LufiltException(ErrorCode.NOT_FOUND);
 
-        assertEquals(ErrorCode.NOT_FOUND, e.errorCode());
-        assertEquals("NOT_FOUND", e.getMessage());
-        assertTrue(e.upstreamReason().isEmpty());
+        assertThat(e.errorCode()).isEqualTo(ErrorCode.NOT_FOUND);
+        assertThat(e).hasMessage("NOT_FOUND");
+        assertThat(e.upstreamReason()).isEmpty();
     }
 
     @Test
@@ -25,29 +21,27 @@ class LufiltExceptionTest {
         var cause = new IllegalStateException("x");
         var e = new LufiltException(ErrorCode.EDIT_CONFLICT, "버전이 다름", cause);
 
-        assertEquals("버전이 다름", e.getMessage());
-        assertSame(cause, e.getCause());
+        assertThat(e).hasMessage("버전이 다름").hasCause(cause);
     }
 
     @Test
     void UPSTREAM_UNAVAILABLE은_reasonCode가_필요하다() {
-        assertThrows(IllegalArgumentException.class,
-                () -> new LufiltException(ErrorCode.UPSTREAM_UNAVAILABLE, "장애"));
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> new LufiltException(ErrorCode.UPSTREAM_UNAVAILABLE, "장애"));
     }
 
     @Test
     void upstreamUnavailable은_reasonCode를_담는다() {
         var e = LufiltException.upstreamUnavailable(UpstreamReason.DB_BUSY, "혼잡", null);
 
-        assertEquals(ErrorCode.UPSTREAM_UNAVAILABLE, e.errorCode());
-        assertEquals(UpstreamReason.DB_BUSY, e.upstreamReason().orElseThrow());
+        assertThat(e.errorCode()).isEqualTo(ErrorCode.UPSTREAM_UNAVAILABLE);
+        assertThat(e.upstreamReason()).contains(UpstreamReason.DB_BUSY);
     }
 
     @Test
     void 코드별_HTTP_상태는_4xx_또는_5xx() {
-        assertTrue(Arrays.stream(ErrorCode.values())
-                .allMatch(c -> c.httpStatus() >= 400 && c.httpStatus() < 600));
-        assertEquals(429, ErrorCode.RATE_LIMITED.httpStatus());
-        assertEquals(503, ErrorCode.UPSTREAM_UNAVAILABLE.httpStatus());
+        assertThat(ErrorCode.values()).extracting(ErrorCode::httpStatus).allSatisfy(s -> assertThat(s).isBetween(400, 599));
+        assertThat(ErrorCode.RATE_LIMITED.httpStatus()).isEqualTo(429);
+        assertThat(ErrorCode.UPSTREAM_UNAVAILABLE.httpStatus()).isEqualTo(503);
     }
 }
