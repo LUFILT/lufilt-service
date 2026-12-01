@@ -1,0 +1,17 @@
+# 버전은 이 파일 한 곳에서만 정함. 스프링 관련 라이브러리 버전은 Spring Boot BOM(spring-boot-dependencies)이 정함
+[versions]
+spring-boot = "4.2.0"
+archunit = "1.5.1"
+
+[libraries]
+spring-boot-dependencies = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
+spring-boot-starter-webmvc = { module = "org.springframework.boot:spring-boot-starter-webmvc" }
+spring-boot-starter-actuator = { module = "org.springframework.boot:spring-boot-starter-actuator" }
+spring-boot-starter-webmvc-test = { module = "org.springframework.boot:spring-boot-starter-webmvc-test" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+# Spring Boot 4는 JUnit 6을 쓰므로 junit5가 아니라 junit6 아티팩트
+archunit-junit6 = { module = "com.tngtech.archunit:archunit-junit6", version.ref = "archunit" }
+
+[plugins]
+spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
