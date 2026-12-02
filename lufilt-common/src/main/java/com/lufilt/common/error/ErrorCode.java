@@ -25,7 +25,6 @@ public enum ErrorCode {
 
     NOT_FOUND(404),
 
-    /** 설계 표에 없음. 지원하지 않는 HTTP 메서드(설계 원본 반영 필요). */
     METHOD_NOT_ALLOWED(405),
 
     IDEMPOTENCY_CONFLICT(409),
@@ -42,12 +41,10 @@ public enum ErrorCode {
 
     EDIT_CONFLICT(412),
 
-    /** 설계 표에 없음. 지원하지 않는 Content-Type(설계 원본 반영 필요). */
     UNSUPPORTED_MEDIA_TYPE(415),
 
     RATE_LIMITED(429),
 
-    /** 설계 표에 없음. 처리하지 못한 예외용으로 추가(설계 원본 반영 필요). */
     INTERNAL_ERROR(500),
 
     /** reasonCode({@link UpstreamReason})로 원인을 구분한다. */
