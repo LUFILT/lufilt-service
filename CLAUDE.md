@@ -40,7 +40,7 @@
   - 비밀값이 필요한 확인은 값 출력 대신 존재 여부만 확인
 - 로그는 모두 남김(JSON, `traceId`·`eventId`), 단 비밀값은 `****`로 가리고 남김
   - 예) 외부 API 호출 로그: URL·상태 코드·소요 시간은 남기고, `key=` 파라미터·`Authorization` 헤더 값은 가림
-- 테스트는 단위 테스트 기본: domain·application은 스프링 없이, 외부 연동은 가짜 구현으로
+- 테스트는 단위 테스트 기본: domain·application은 스프링 없이. 외부 API는 실제 호출로 테스트하고 키 환경 변수가 없으면 건너뜀(`@EnabledIfEnvironmentVariable`, Gradle test가 루트 `.env`를 읽음, CI엔 키 없음). 외부 클라이언트를 고친 PR은 로컬에서 돌리고 올림. 가짜는 실제로 만들 수 없는 실패(403 quotaExceeded, 5xx, 시간 초과)만
 - 통합 테스트는 쿼리·Kafka 리스너·동시성 검증에만, Testcontainers 실제 PG18·Kafka·Redis (H2 금지)
 - 실패 테스트를 끄거나 단언을 약하게 바꿔 통과시키지 말 것
 
