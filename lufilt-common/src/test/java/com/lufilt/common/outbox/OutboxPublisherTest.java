@@ -61,6 +61,7 @@ class OutboxPublisherTest {
     @BeforeEach
     void clean() {
         JDBC.sql("DELETE FROM account.outbox_event").update();
+        SharedKafka.createTopic(topic, 1);
     }
 
     @AfterEach
