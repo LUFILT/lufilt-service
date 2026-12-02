@@ -1,9 +1,14 @@
 package com.lufilt.common.testing;
 
 import com.lufilt.common.consume.ProcessedEventHandler;
+import com.lufilt.common.event.KafkaTopics;
 import com.lufilt.common.outbox.OutboxWriter;
+import org.apache.kafka.clients.admin.Admin;
+import org.apache.kafka.clients.admin.AdminClientConfig;
+import org.apache.kafka.clients.admin.TopicDescription;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
+import org.apache.kafka.common.config.ConfigResource;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,7 +22,9 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
@@ -25,13 +32,14 @@ import static org.awaitility.Awaitility.await;
 /**
  * 서비스 이벤트 왕복 테스트(서비스 하나 안에서 outbox 저장 → 발행 → 소비).
  * 서비스 application.yml 설정(프로듀서 acks=all·멱등, 컨슈머, 재시도 토픽)을 그대로 쓴다.
- * 서비스마다 스키마·로그인 역할·컨슈머 그룹만 넘기는 하위 클래스를 둔다:
+ * 브로커는 토픽 자동 생성을 끈 상태라 서비스가 만든 토픽만 있다.
+ * 서비스마다 스키마·로그인 역할·컨슈머 그룹·발행 토픽만 넘기는 하위 클래스를 둔다:
  * <pre>{@code
  * @SpringBootTest
  * class WorkerEventRoundTripTest extends EventRoundTripTest {
  *     @DynamicPropertySource
  *     static void properties(DynamicPropertyRegistry registry) { registerProperties(registry, "lufilt_worker"); }
- *     WorkerEventRoundTripTest() { super("analysis", "lufilt-worker"); }
+ *     WorkerEventRoundTripTest() { super("analysis", "lufilt-worker", ROUND_ANALYZED, TOPIC_MERGED, COMMAND_APPLIED); }
  * }
  * }</pre>
  * 설계: docs/design/arch-1.5-kafka.md
@@ -43,6 +51,7 @@ public abstract class EventRoundTripTest {
 
     private final String schema;
     private final String consumerGroup;
+    private final List<KafkaTopics.Topic> publishedTopics;
 
     @Autowired
     OutboxWriter writer;
@@ -65,16 +74,38 @@ public abstract class EventRoundTripTest {
     /**
      * @param schema        서비스 스키마(outbox_event·processed_event)
      * @param consumerGroup 서비스 컨슈머 그룹(spring.kafka.consumer.group-id)
+     * @param publishedTopics 서비스가 발행하는 토픽(설계 arch-1.5 표)
      */
-    protected EventRoundTripTest(String schema, String consumerGroup) {
+    protected EventRoundTripTest(String schema, String consumerGroup, KafkaTopics.Topic... publishedTopics) {
         this.schema = schema;
         this.consumerGroup = consumerGroup;
+        this.publishedTopics = List.of(publishedTopics);
     }
 
     /** 하위 클래스의 @DynamicPropertySource에서 부름. 재시도 간격만 짧게 줄임(200ms → 2초) */
     protected static void registerProperties(DynamicPropertyRegistry registry, String role) {
         ServiceTestProperties.register(registry, role);
         registry.add("lufilt.kafka.retry.first-delay", () -> "200ms");
+    }
+
+    @Test
+    void 자동_생성을_끈_브로커에_서비스가_토픽을_설계_파티션_수로_만든다() throws Exception {
+        try (var admin = admin()) {
+            var broker = admin.describeCluster().nodes().get().iterator().next().idString();
+            var resource = new ConfigResource(ConfigResource.Type.BROKER, broker);
+            var autoCreate = admin.describeConfigs(List.of(resource)).all().get().get(resource).get("auto.create.topics.enable");
+            assertThat(autoCreate.value()).isEqualTo("false");
+
+            var expected = publishedTopics.stream()
+                    .collect(Collectors.toMap(KafkaTopics.Topic::name, KafkaTopics.Topic::partitions));
+            assertThat(partitions(admin, expected.keySet())).isEqualTo(expected);
+
+            // 재시도 2개 + DLT(@RetryableTopic이 만듦). 원래 토픽과 같은 파티션 수
+            var names = admin.listTopics().names().get();
+            var retryAndDlt = names.stream().filter(n -> n.startsWith(RoundTripListener.TOPIC + "-")).collect(Collectors.toSet());
+            assertThat(retryAndDlt).hasSize(3).contains(RoundTripListener.TOPIC + "-dlt");
+            assertThat(partitions(admin, retryAndDlt).values()).containsOnly(1);
+        }
     }
 
     @Test
@@ -135,6 +166,15 @@ public abstract class EventRoundTripTest {
     long processedEvents(UUID eventId) {
         return jdbc.sql("SELECT count(*) FROM " + schema + ".processed_event WHERE consumer_group = :g AND event_id = :id")
                 .param("g", consumerGroup).param("id", eventId).query(Long.class).single();
+    }
+
+    static Admin admin() {
+        return Admin.create(Map.of(AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG, SharedKafka.bootstrapServers()));
+    }
+
+    static Map<String, Integer> partitions(Admin admin, Set<String> topics) throws Exception {
+        return admin.describeTopics(topics).allTopicNames().get().values().stream()
+                .collect(Collectors.toMap(TopicDescription::name, d -> d.partitions().size()));
     }
 
     boolean dltContains(UUID eventId) {

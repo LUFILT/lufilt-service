@@ -20,7 +20,7 @@
 ## 스택·명령어
 - Java 25, Spring Boot 4, PostgreSQL 18, Flyway, Kafka, Redis
 - 모듈 테스트: `./gradlew :lufilt-api:test`
-- 로컬 인프라: `docker compose up -d`
+- 로컬 인프라: `docker compose up -d` (처음엔 `env.example`을 `.env`로 복사해 값을 채움)
 
 ## 프로젝트 규칙
 - 자동 증가(순번) ID 금지. 새 행 ID는 `uuidv7()`, 외부 ID·시각·코드가 키인 표는 그 값을 키로 씀

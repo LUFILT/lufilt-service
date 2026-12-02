@@ -1,0 +1,96 @@
+# 로컬 인프라: PostgreSQL 18(마이그레이션까지), Kafka(KRaft 1대), Redis
+#   cp env.example .env 후 LOCAL_DB_PASSWORD를 채우고 docker compose up -d
+# 서비스 실행 환경 변수(예: lufilt-collector)
+#   DB_URL=jdbc:postgresql://localhost:<LOCAL_PG_PORT, 기본 5432>/lufilt DB_USERNAME=collector_local DB_PASSWORD=<LOCAL_DB_PASSWORD>
+#   KAFKA_BOOTSTRAP_SERVERS=localhost:9092
+# 운영처럼 Flyway는 마이그레이션 계정으로만 돌리고, 서비스는 역할을 받은 로그인 계정으로 붙음
+# 이미지 버전은 테스트 컨테이너(MigratedPostgres, SharedKafka)·Flyway 라이브러리와 맞춤
+
+name: lufilt
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: lufilt
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${LOCAL_DB_PASSWORD:?.env에 LOCAL_DB_PASSWORD 필요}
+      LOCAL_DB_PASSWORD: ${LOCAL_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:${LOCAL_PG_PORT:-5432}:5432"
+    volumes:
+      - pg-data:/var/lib/postgresql
+      - ./db/local/00-migrator.sh:/docker-entrypoint-initdb.d/00-migrator.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d lufilt"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # 운영 PreSync Job과 같이 lufilt_migrator로 db/migration 적용
+  flyway:
+    image: flyway/flyway:12.11.0
+    command: migrate
+    environment:
+      FLYWAY_URL: jdbc:postgresql://postgres:5432/lufilt
+      FLYWAY_USER: lufilt_migrator
+      FLYWAY_PASSWORD: ${LOCAL_DB_PASSWORD}
+      FLYWAY_LOCATIONS: filesystem:/flyway/migration
+    volumes:
+      - ./db/migration:/flyway/migration:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # 마이그레이션(역할 생성) 뒤 서비스 로그인 계정 생성
+  db-logins:
+    image: postgres:18
+    entrypoint: ["sh", "/logins.sh"]
+    environment:
+      PGHOST: postgres
+      PGDATABASE: lufilt
+      PGUSER: postgres
+      PGPASSWORD: ${LOCAL_DB_PASSWORD}
+      LOCAL_DB_PASSWORD: ${LOCAL_DB_PASSWORD}
+    volumes:
+      - ./db/local/logins.sh:/logins.sh:ro
+    depends_on:
+      flyway:
+        condition: service_completed_successfully
+
+  # 운영처럼 토픽 자동 생성을 끔(서비스가 NewTopic으로 만듦). 설계: docs/design/arch-1.5-kafka.md
+  # 환경 변수로 설정하면 단일 노드 기본값이 빠지므로 복제 수 1을 모두 명시
+  kafka:
+    image: apache/kafka:4.4.0
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    ports:
+      - "127.0.0.1:9092:9092"
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+
+  redis:
+    image: redis:8
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis-data:/data
+
+volumes:
+  pg-data:
+  kafka-data:
+  redis-data:

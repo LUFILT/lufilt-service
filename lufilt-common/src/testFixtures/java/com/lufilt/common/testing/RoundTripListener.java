@@ -1,7 +1,10 @@
 package com.lufilt.common.testing;
 
 import com.lufilt.common.consume.ProcessedEventHandler;
+import com.lufilt.common.event.KafkaTopics;
+import org.springframework.context.annotation.Bean;
 import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.kafka.core.KafkaAdmin;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.Map;
@@ -13,6 +16,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * 왕복 테스트용 레코드 리스너. 서비스의 ProcessedEventHandler와 재시도 토픽 설정을 그대로 쓴다.
  * 받은 횟수(deliveries)와 실제 처리한 횟수(processed)를 이벤트별로 센다.
  * data.failTimes번째 받을 때까지는 일부러 실패한다(재시도·DLT 확인용).
+ * 테스트 토픽은 서비스 토픽처럼 NewTopic으로 만든다(브로커 자동 생성을 끔).
  */
 public class RoundTripListener {
 
@@ -21,6 +25,11 @@ public class RoundTripListener {
 
     /** @param failTimes 처음 몇 번 받을 때 실패할지 */
     public record Data(int failTimes) {
+    }
+
+    @Bean
+    static KafkaAdmin.NewTopics roundTripTopic() {
+        return KafkaTopics.newTopics(new KafkaTopics.Topic(TOPIC, 1));
     }
 
     private final ProcessedEventHandler handler;

@@ -1,5 +1,6 @@
 package com.lufilt.worker.messaging.infra;
 
+import com.lufilt.common.event.KafkaTopics;
 import com.lufilt.common.testing.EventRoundTripTest;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -15,6 +16,6 @@ class WorkerEventRoundTripTest extends EventRoundTripTest {
     }
 
     WorkerEventRoundTripTest() {
-        super("analysis", "lufilt-worker");
+        super("analysis", "lufilt-worker", KafkaTopics.ROUND_ANALYZED, KafkaTopics.TOPIC_MERGED, KafkaTopics.COMMAND_APPLIED);
     }
 }

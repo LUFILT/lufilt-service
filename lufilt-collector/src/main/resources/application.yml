@@ -18,6 +18,8 @@ spring:
     timeout-per-shutdown-phase: 45s
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
+    admin:
+      fail-fast: true   # 브로커에 붙지 못하면 토픽 없이 뜨지 않고 실패(설계 arch-1.5)
     producer:
       acks: all
       properties:

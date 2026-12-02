@@ -1,5 +1,6 @@
 package com.lufilt.collector.messaging.infra;
 
+import com.lufilt.common.event.KafkaTopics;
 import com.lufilt.common.testing.EventRoundTripTest;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -15,6 +16,6 @@ class CollectorEventRoundTripTest extends EventRoundTripTest {
     }
 
     CollectorEventRoundTripTest() {
-        super("collection", "lufilt-collector");
+        super("collection", "lufilt-collector", KafkaTopics.ITEM_COLLECTED, KafkaTopics.VIDEO_STATS_POLLED, KafkaTopics.ROUND_CLOSED, KafkaTopics.COMMAND_APPLIED);
     }
 }

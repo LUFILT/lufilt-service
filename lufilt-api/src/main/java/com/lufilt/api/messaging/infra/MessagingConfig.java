@@ -2,6 +2,7 @@ package com.lufilt.api.messaging.infra;
 
 import com.lufilt.common.consume.ProcessedEventHandler;
 import com.lufilt.common.consume.RetryTopics;
+import com.lufilt.common.event.KafkaTopics;
 import com.lufilt.common.outbox.OutboxPublisher;
 import com.lufilt.common.outbox.OutboxWriter;
 import com.lufilt.common.pg.PgNotificationListener;
@@ -11,6 +12,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.SimpleDriverDataSource;
+import org.springframework.kafka.core.KafkaAdmin;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.retrytopic.RetryTopicConfiguration;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -19,12 +21,18 @@ import tools.jackson.databind.json.JsonMapper;
 import java.time.Duration;
 import java.util.UUID;
 
-/** outbox 쓰기·발행, 멱등 소비·재시도 토픽, Pod의 LISTEN 연결. 설계: docs/design/arch-1.5-kafka.md, core-3.6-db-load.md */
+/** 발행 토픽 생성, outbox 쓰기·발행, 멱등 소비·재시도 토픽, Pod의 LISTEN 연결. 설계: docs/design/arch-1.5-kafka.md, core-3.6-db-load.md */
 @Configuration(proxyBeanMethods = false)
 class MessagingConfig {
 
     /** lufilt-api의 outbox 스키마 */
     static final String OUTBOX_SCHEMA = "account";
+
+    /** 이 서비스가 발행하는 토픽. 브로커 자동 생성을 끄므로 여기서 만든다(설계 파티션 수) */
+    @Bean
+    KafkaAdmin.NewTopics publishedTopics() {
+        return KafkaTopics.newTopics(KafkaTopics.USAGE_RECORDED, KafkaTopics.COMMAND_ISSUED, KafkaTopics.PLAYBACK_REPORTED);
+    }
 
     /** Pod당 LISTEN 전용 연결 1개(커넥션 풀 밖). 채널별로 나눠 씀 */
     @Bean
