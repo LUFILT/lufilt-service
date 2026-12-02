@@ -6,23 +6,31 @@ import com.lufilt.common.event.KafkaTopics;
 import com.lufilt.common.outbox.OutboxPublisher;
 import com.lufilt.common.outbox.OutboxWriter;
 import com.lufilt.common.pg.PgNotificationListener;
+import com.lufilt.common.retention.MessagingCleanup;
+import net.javacrumbs.shedlock.core.LockProvider;
+import net.javacrumbs.shedlock.spring.annotation.EnableSchedulerLock;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.jdbc.autoconfigure.DataSourceProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.SimpleDriverDataSource;
 import org.springframework.kafka.core.KafkaAdmin;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.retrytopic.RetryTopicConfiguration;
+import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.transaction.PlatformTransactionManager;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Duration;
 import java.util.UUID;
 
-/** 발행 토픽 생성, outbox 쓰기·발행, 멱등 소비·재시도 토픽, Pod의 LISTEN 연결. 설계: docs/design/arch-1.5-kafka.md, core-3.6-db-load.md */
+/** 발행 토픽 생성, outbox 쓰기·발행, 멱등 소비·재시도 토픽, Pod의 LISTEN 연결, 기한 지난 기록 정리.
+ * 설계: docs/design/arch-1.5-kafka.md, core-3.6-db-load.md, core-3.5-retention.md */
 @Configuration(proxyBeanMethods = false)
+@EnableScheduling
+@EnableSchedulerLock(defaultLockAtMostFor = "PT30M")
 class MessagingConfig {
 
     /** lufilt-collector의 outbox 스키마 */
@@ -70,5 +78,18 @@ class MessagingConfig {
     RetryTopicConfiguration retryTopicConfiguration(KafkaTemplate<String, String> kafka,
                                                     @Value("${lufilt.kafka.retry.first-delay:1m}") Duration firstDelay) {
         return RetryTopics.configuration(kafka, firstDelay);
+    }
+
+    /** @Scheduled 작업 중복 실행 방지. 이 서비스 스키마의 shedlock 표 */
+    @Bean
+    LockProvider lockProvider(JdbcTemplate jdbcTemplate) {
+        return MessagingCleanup.lockProvider(jdbcTemplate, OUTBOX_SCHEMA);
+    }
+
+    /** 발행된 outbox 3일, 소비 기록 7일 뒤 삭제(1시간마다) */
+    @Bean
+    MessagingCleanup messagingCleanup(JdbcClient jdbc,
+                                      @Value("${lufilt.retention.messaging.batch-size:5000}") int batchSize) {
+        return new MessagingCleanup(jdbc, OUTBOX_SCHEMA, batchSize);
     }
 }

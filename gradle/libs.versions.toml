@@ -2,6 +2,7 @@
 [versions]
 spring-boot = "4.2.0"
 archunit = "1.5.1"
+shedlock = "7.12.0"
 
 [libraries]
 spring-boot-dependencies = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
@@ -26,6 +27,9 @@ slf4j-api = { module = "org.slf4j:slf4j-api" }
 awaitility = { module = "org.awaitility:awaitility" }
 testcontainers-kafka = { module = "org.testcontainers:testcontainers-kafka" }
 assertj-core = { module = "org.assertj:assertj-core" }
+# 스케줄 중복 실행 방지(설계 arch-1.3). 잠금 표는 서비스 스키마의 shedlock
+shedlock-spring = { module = "net.javacrumbs.shedlock:shedlock-spring", version.ref = "shedlock" }
+shedlock-provider-jdbc-template = { module = "net.javacrumbs.shedlock:shedlock-provider-jdbc-template", version.ref = "shedlock" }
 
 [plugins]
 spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
