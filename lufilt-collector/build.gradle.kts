@@ -31,4 +31,16 @@ dependencies {
 tasks.test {
     useJUnitPlatform()
     jvmArgs("-Duser.timezone=UTC")   // 앱 main()과 같이 UTC(테스트는 main을 거치지 않음)
+
+    // 외부 API 실제 호출 테스트용 키(YOUTUBE_API_KEY 등)를 루트 .env에서 환경 변수로 넘김.
+    // 파일이 없거나(CI) 값이 비면 넘기지 않아 그 테스트는 건너뜀(@EnabledIfEnvironmentVariable). 값은 출력하지 않음
+    val dotEnv = rootProject.file(".env")
+    if (dotEnv.isFile) {
+        dotEnv.readLines()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() && !it.startsWith("#") && it.contains('=') }
+            .map { it.split('=', limit = 2).let { (k, v) -> k.trim() to v.trim().removeSurrounding("\"") } }
+            .filter { (_, v) -> v.isNotEmpty() }
+            .forEach { (k, v) -> environment(k, v) }
+    }
 }
