@@ -109,6 +109,11 @@ public abstract class EventRoundTripTest {
     }
 
     @Test
+    void DB_세션_시간대는_UTC() {
+        assertThat(jdbc.sql("SHOW TimeZone").query(String.class).single()).isEqualTo("UTC");
+    }
+
+    @Test
     void 발행은_한_번_소비도_한_번() {
         var eventId = append(0);
 
