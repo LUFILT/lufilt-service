@@ -29,6 +29,11 @@
 - 트렌드 조회 API는 미리 만든 스냅샷만 읽음(캐시 우선, 없으면 스냅샷 테이블), 요청 시점 집계 금지
   - 사용자 데이터(관심 목록·크레딧·프로젝트)는 DB 직접 조회 허용
 - 트랜잭션 안에서 외부 API(YouTube, Instagram, LLM, PG) 호출 금지, 외부 호출엔 타임아웃 필수
+- 시각은 UTC로 통일(JVM 기본 시간대·DB 세션·로그). 앱은 main()에서 `LufiltTime.useUtcAsDefault()`, 테스트 JVM은 `-Duser.timezone=UTC`
+  - 업무 시간대(Asia/Seoul)는 common의 상수 하나(`LufiltTime.BUSINESS_ZONE`, 어노테이션엔 `BUSINESS_ZONE_ID`)로만 씀
+  - KST 기준 `@Scheduled` cron은 `zone = LufiltTime.BUSINESS_ZONE_ID`("Asia/Seoul") 명시 (JVM이 UTC면 cron도 UTC로 해석)
+  - 인자 없는 `LocalDate.now()`·`LocalDateTime.now()` 금지 (ArchitectureTest가 검사)
+  - API 응답 시각은 설계대로 +09:00으로 바꿔 내보냄(변환은 한 곳, 테스트로 확인)
 - API 키·비밀값은 코드·커밋·로그·출력 어디에도 남기지 않음 (다른 모든 규칙보다 우선)
   - 값은 환경 변수로만 받고, 설정 파일엔 `${YOUTUBE_API_KEY}` 같은 자리 표시만
   - 비밀값을 담는 record·클래스는 `toString()`을 재정의해 값 숨김 (record 기본 toString은 값을 그대로 출력)

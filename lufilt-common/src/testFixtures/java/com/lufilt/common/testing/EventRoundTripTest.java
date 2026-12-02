@@ -3,6 +3,7 @@ package com.lufilt.common.testing;
 import com.lufilt.common.consume.ProcessedEventHandler;
 import com.lufilt.common.event.KafkaTopics;
 import com.lufilt.common.outbox.OutboxWriter;
+import com.lufilt.common.retention.MessagingCleanup;
 import org.apache.kafka.clients.admin.Admin;
 import org.apache.kafka.clients.admin.AdminClientConfig;
 import org.apache.kafka.clients.admin.TopicDescription;
@@ -71,6 +72,9 @@ public abstract class EventRoundTripTest {
     @Autowired
     ProcessedEventHandler handler;
 
+    @Autowired
+    MessagingCleanup cleanup;
+
     /**
      * @param schema        서비스 스키마(outbox_event·processed_event)
      * @param consumerGroup 서비스 컨슈머 그룹(spring.kafka.consumer.group-id)
@@ -106,6 +110,21 @@ public abstract class EventRoundTripTest {
             assertThat(retryAndDlt).hasSize(3).contains(RoundTripListener.TOPIC + "-dlt");
             assertThat(partitions(admin, retryAndDlt).values()).containsOnly(1);
         }
+    }
+
+    @Test
+    void DB_세션_시간대는_UTC() {
+        assertThat(jdbc.sql("SHOW TimeZone").query(String.class).single()).isEqualTo("UTC");
+    }
+
+    @Test
+    void 정리_작업은_서비스_스키마의_shedlock으로_한_번만_돈다() {
+        cleanup.scheduled();
+        cleanup.scheduled();   // lockAtLeastFor(5분) 안이라 건너뜀
+
+        var lockUntil = jdbc.sql("SELECT lock_until > now() + interval '4 minutes' FROM " + schema + ".shedlock WHERE name = 'messaging-cleanup'")
+                .query(Boolean.class).single();
+        assertThat(lockUntil).as("잠금이 서비스 스키마에 lockAtLeastFor만큼 남음").isTrue();
     }
 
     @Test

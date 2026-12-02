@@ -12,6 +12,7 @@ services:
   postgres:
     image: postgres:18
     environment:
+      TZ: UTC   # 시각은 UTC로 통일
       POSTGRES_DB: lufilt
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${LOCAL_DB_PASSWORD:?.env에 LOCAL_DB_PASSWORD 필요}

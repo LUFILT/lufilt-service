@@ -18,6 +18,8 @@ dependencies {
     compileOnly(libs.jackson.databind)
     compileOnly(libs.postgresql)
     compileOnly(libs.slf4j.api)
+    compileOnly(libs.shedlock.spring)
+    compileOnly(libs.shedlock.provider.jdbc.template)
 
     // 다른 모듈 테스트와 같이 쓰는 Kafka 컨테이너, 서비스 테스트 속성, 왕복 테스트
     // 공개 메서드에 드러나는 타입(DynamicPropertyRegistry)만 api
@@ -37,6 +39,8 @@ dependencies {
     testImplementation(libs.spring.kafka)
     testImplementation(libs.jackson.databind)
     testImplementation(libs.postgresql)
+    testImplementation(libs.shedlock.spring)
+    testImplementation(libs.shedlock.provider.jdbc.template)
     testImplementation(libs.awaitility)
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.assertj.core)
@@ -45,4 +49,5 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+    jvmArgs("-Duser.timezone=UTC")   // 앱 main()과 같이 UTC(테스트는 main을 거치지 않음)
 }
