@@ -16,7 +16,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
- * db/migration/V*__*.sql의 CREATE TABLE·VIEW를 읽어 docs/design/schema-map.md를 만든다.
+ * db/migration/V*__*.sql의 CREATE TABLE, VIEW를 읽어 docs/design/schema-map.md를 만든다.
  * DB 없이 파일만 읽는다. ALTER TABLE로 바뀐 내용은 반영하지 않는다(표 위치를 찾는 색인 용도).
  *
  * 사용법 (저장소 루트에서, JDK 21 이상): java scripts/SchemaMap.java
@@ -32,7 +32,7 @@ public class SchemaMap {
             "collection", "collector",
             "discovery", "worker", "signal", "worker", "analysis", "worker",
             "query", "api", "account", "api", "admin", "api", "billing", "api");
-    static final String MESSAGING_SCHEMAS = "collection·analysis·account";
+    static final String MESSAGING_SCHEMAS = "collection, analysis, account";
 
     // 이름에 숫자가 들어갈 수 있음 (예: topic_daily_v1, n_7d)
     static final String NAME = "[a-z_][a-z0-9_]*";

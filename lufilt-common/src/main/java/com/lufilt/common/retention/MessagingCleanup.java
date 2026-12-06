@@ -83,7 +83,7 @@ public class MessagingCleanup {
     }
 
     /**
-     * 문장마다 자동 커밋(한 번에 n건까지만 잠금·WAL). 지운 건수가 n보다 적으면 멈춤
+     * 문장마다 자동 커밋(한 번에 n건까지만 잠금, WAL). 지운 건수가 n보다 적으면 멈춤
      * @param deleteBatch
      * @return
      */

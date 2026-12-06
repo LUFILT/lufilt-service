@@ -12,7 +12,7 @@ java {
 dependencies {
     implementation(platform(libs.spring.boot.dependencies))
 
-    // outbox·LISTEN·멱등 소비 도우미가 컴파일에만 씀. 실제 의존성은 서비스가 스타터로 가져옴
+    // outbox, LISTEN, 멱등 소비 도우미가 컴파일에만 씀. 실제 의존성은 서비스가 스타터로 가져옴
     compileOnly(libs.spring.jdbc)
     compileOnly(libs.spring.kafka)
     compileOnly(libs.jackson.databind)

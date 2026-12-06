@@ -4,10 +4,10 @@ import java.time.Duration;
 import java.util.List;
 
 /**
- * 보관 기한이 지난 outbox·소비 기록 삭제
+ * 보관 기한이 지난 outbox, 소비 기록 삭제
 */
 public interface MessagingCleanupRepository {
-    /** outbox_event·processed_event가 있는 서비스 스키마 */
+    /** outbox_event, processed_event가 있는 서비스 스키마 */
     String schema();
 
     /** 발행하고 3일 지난 outbox 행을 limit건까지 지우고 지운 건수를 돌려줌(자동 커밋) */

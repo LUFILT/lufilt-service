@@ -10,7 +10,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 /**
  * 서비스 공통 구조 규칙. 각 서비스의 ArchitectureTest가 ArchTests.in(...)으로 불러 씀.
- * 계층 의존 방향: web·infra → application → domain. 시간대 없는 현재 날짜·시각 금지.
+ * 계층 의존 방향: web, infra → application → domain. 시간대 없는 현재 날짜, 시각 금지.
  * 해당 계층 클래스가 아직 없어도 통과하도록 allowEmptyShould(true)를 둔다.
  */
 public final class LufiltArchitectureRules {

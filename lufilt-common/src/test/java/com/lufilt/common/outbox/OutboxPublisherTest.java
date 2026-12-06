@@ -39,7 +39,7 @@ import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import static org.awaitility.Awaitility.await;
 
 /**
- * outbox 쓰기와 발행기 통합 테스트(PG18·Kafka 컨테이너, 서비스 로그인 계정 lufilt_api, account 스키마).
+ * outbox 쓰기와 발행기 통합 테스트(PG18, Kafka 컨테이너, 서비스 로그인 계정 lufilt_api, account 스키마).
  * 설계: docs/design/arch-1.5-kafka.md
  */
 class OutboxPublisherTest {
