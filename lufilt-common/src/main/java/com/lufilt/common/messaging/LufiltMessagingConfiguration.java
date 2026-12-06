@@ -2,6 +2,8 @@ package com.lufilt.common.messaging;
 
 import com.lufilt.common.consume.ProcessedEventHandler;
 import com.lufilt.common.consume.RetryTopics;
+import com.lufilt.common.consume.repository.JdbcProcessedEventRepository;
+import com.lufilt.common.consume.repository.ProcessedEventRepository;
 import com.lufilt.common.outbox.OutboxPublisher;
 import com.lufilt.common.outbox.OutboxPublisherSettings;
 import com.lufilt.common.outbox.OutboxWriter;
@@ -21,7 +23,7 @@ import org.springframework.jdbc.datasource.SimpleDriverDataSource;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.retrytopic.RetryTopicConfiguration;
 import org.springframework.scheduling.annotation.EnableScheduling;
-import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.json.JsonMapper;
 
 import javax.sql.DataSource;
@@ -64,11 +66,16 @@ public class LufiltMessagingConfiguration {
                 new OutboxPublisherSettings(settings.batchSize(), settings.pollInterval(), settings.shutdownTimeout()));
     }
 
+    @Bean
+    ProcessedEventRepository processedEventRepository(JdbcClient jdbc, MessagingProperties properties) {
+        return new JdbcProcessedEventRepository(jdbc, properties.schema());
+    }
+
     /** 레코드 리스너용 멱등 소비(processed_event). 수집 토픽 묶음 리스너는 따로(consumer_offset·failed_event) */
     @Bean
-    ProcessedEventHandler processedEventHandler(JdbcClient jdbc, PlatformTransactionManager txManager, JsonMapper json,
-                                                MessagingProperties properties) {
-        return new ProcessedEventHandler(jdbc, txManager, json, properties.schema(), properties.consumerGroup());
+    ProcessedEventHandler processedEventHandler(ProcessedEventRepository processedEvents, TransactionTemplate tx,
+                                                JsonMapper json, MessagingProperties properties) {
+        return new ProcessedEventHandler(processedEvents, tx, json, properties.consumerGroup());
     }
 
     /** 모든 레코드 리스너에 적용: 1분·10분 뒤 재시도, 그래도 실패하면 DLT */
