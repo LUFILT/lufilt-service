@@ -26,6 +26,7 @@
 - `clearAutomatically` 뒤에는 같은 트랜잭션의 다른 엔티티가 준영속이 됨. 수정은 쿼리 전에 끝냄
 - 메시징(outbox, processed_event, 정리 작업)은 JdbcClient
 - 스키마는 Flyway만 만듦. JPA는 `ddl-auto: validate`
+- JPA와 JdbcClient는 같은 트랜잭션에 묶임(JpaTransactionManager). 한 서비스 메서드 안에서 섞어 써도 함께 커밋, 롤백됨
 
 ## 외부 API (OpenFeign)
 - 외부 API(YouTube, Instagram, LLM, PG)에만 씀. 서비스끼리 HTTP 호출 금지는 그대로
