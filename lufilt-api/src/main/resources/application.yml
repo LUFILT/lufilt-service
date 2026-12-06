@@ -11,5 +11,12 @@ lufilt:
   messaging:
     schema: account
 
+# API 문서(설계 2.1). 운영에서는 끔. 로컬에서만 API_DOCS_ENABLED=true
+springdoc:
+  api-docs:
+    enabled: ${API_DOCS_ENABLED:false}
+  swagger-ui:
+    enabled: ${API_DOCS_ENABLED:false}
+
 server:
   port: ${SERVER_PORT:8080}   # 로컬에서 세 서비스를 함께 띄워도 겹치지 않게 서비스마다 기본값이 다름
