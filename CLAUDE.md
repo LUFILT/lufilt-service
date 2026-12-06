@@ -63,7 +63,8 @@
 - 테스트는 단위 테스트 기본: domain·application은 스프링 없이, 외부 연동은 가짜 구현으로
 - 통합 테스트는 쿼리·Kafka 리스너·동시성 검증에만, Testcontainers 실제 PG18·Kafka·Redis (H2 금지)
 - 실패 테스트를 끄거나 단언을 약하게 바꿔 통과시키지 말 것
-
+- 본 코드에서 `var` 금지(타입을 직접 씀). 테스트 코드는 허용
+- 설정값은 `@ConfigurationProperties` record로 묶어 생성자로 받음(`@Value` 금지). 기본값은 `@DefaultValue`, 검증은 compact 생성자 
 ## 작업 방식
 - 이슈 하나씩, 범위 밖 수정 금지
 - 파일 3개 이상 바뀌면 계획 먼저
