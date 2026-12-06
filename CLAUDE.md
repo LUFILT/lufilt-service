@@ -9,8 +9,28 @@
 
 ## 패키지 구조
 - `com.lufilt.<서비스>.<기능>.{domain,application,infra,web}`: 기능별 패키지 안에 계층을 둠
-- 의존 방향: web·infra → application → domain. domain은 스프링·JPA 없는 순수 Java (`ArchitectureTest`가 검사)
-- infra는 DB·Kafka·Redis·외부 API·스케줄러, web은 HTTP 컨트롤러·DTO. 서비스 모듈끼리는 의존하지 않음(공통은 `lufilt-common`만) (테스트의 testFixtures(project(":db"))는 예외)
+- 의존 방향: web·infra → application → domain (`ArchitectureTest`가 검사)
+  - web: `XxxApi` 인터페이스(경로·검증·문서 애너테이션), `XxxController`(Api 구현, 서비스 호출만), 요청·응답 DTO(`web/dto`). infra를 쓰지 않음
+  - application: Service(트랜잭션·유스케이스), `JpaRepository`를 상속한 Repository, JdbcClient용 Repository 인터페이스
+  - domain: 엔티티(`@Entity`)와 도메인 규칙. `jakarta.persistence`만 허용, 스프링 금지
+  - infra: JdbcClient Repository 구현, OpenFeign 클라이언트, Kafka·Redis·스케줄러
+- DTO는 도메인 객체와 분리. Controller는 엔티티를 그대로 응답하지 않음
+- 서비스 모듈끼리는 의존하지 않음(공통은 `lufilt-common`만) (테스트의 testFixtures(project(":db"))는 예외)
+
+## DB 접근
+| 상황 | 쓰는 것 |
+|---|---|
+| 엔티티가 있는 표의 조회·저장·수정 | JpaRepository 메서드 |
+| 엔티티가 있는 표의 조건부 UPDATE·DELETE (행 수만 받음) | JPA 네이티브 쿼리 (`@Modifying(flushAutomatically = true, clearAutomatically = true)`) |
+| 엔티티가 없는 표, `RETURNING`으로 행 목록 받기, 대량 삭제 반복, `LISTEN`·`pg_notify` | JdbcClient (application 인터페이스 + infra 구현) |
+- `clearAutomatically` 뒤에는 같은 트랜잭션의 다른 엔티티가 준영속이 됨. 수정은 쿼리 전에 끝냄
+- 메시징(outbox, processed_event, 정리 작업)은 JdbcClient
+- 스키마는 Flyway만 만듦. JPA는 `ddl-auto: validate`
+
+## 외부 API (OpenFeign)
+- 외부 API(YouTube, Instagram, LLM, PG)에만 씀. 서비스끼리 HTTP 호출 금지는 그대로
+- 트랜잭션 안에서 부르지 않음, 클라이언트마다 연결·읽기 타임아웃 필수
+- Feign 로그 수준 `FULL` 금지: URL의 `key=`, `Authorization` 헤더 값은 가리는 로거를 씀
 
 ## 설계 문서 (전체를 읽지 말 것)
 - `docs/design/INDEX.md`에서 작업에 맞는 파일만 열고, 용어·표·API는 먼저 `grep -rn "<키워드>" docs/design/`
