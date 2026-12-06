@@ -1,28 +1,17 @@
 package com.lufilt.common.outbox;
 
+import com.lufilt.common.outbox.repository.OutboxRepository;
 import com.lufilt.common.pg.PgNotificationListener;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.SmartLifecycle;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.kafka.core.KafkaTemplate;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.time.OffsetDateTime;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Objects;
-import java.util.Set;
-import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Semaphore;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
+import java.util.*;
+import java.util.concurrent.*;
 
 /**
  * outbox 발행기. 설계: docs/design/arch-1.5-kafka.md
@@ -34,6 +23,7 @@ import java.util.concurrent.TimeoutException;
  *       다른 발행기가 다시 가져가지 않음. 발행기가 죽으면 기한 뒤 다른 발행기가 가져감</li>
  *   <li>종료 때 새 선점을 멈추고 보낸 건의 ACK를 종료 제한 시간까지 기다린 뒤, 못 받은 행의 선점을 풂</li>
  * </ul>
+ * DB 작업은 {@link OutboxRepository}가 맡음.
  * 스프링 빈 애너테이션이 없으므로 서비스 설정에서 빈으로 등록한다(SmartLifecycle로 시작·종료).
  */
 public class OutboxPublisher implements SmartLifecycle {
@@ -51,38 +41,13 @@ public class OutboxPublisher implements SmartLifecycle {
 
     private static final Logger log = LoggerFactory.getLogger(OutboxPublisher.class);
 
-    /**
-     * @param batchSize       한 번에 선점할 행 수
-     * @param pollInterval    알림이 없을 때 확인 주기
-     * @param shutdownTimeout 종료 때 ACK를 기다리는 최대 시간(graceful shutdown 제한 안)
-     */
-    public record Settings(int batchSize, Duration pollInterval, Duration shutdownTimeout) {
-
-        public static final Settings DEFAULT = new Settings(100, Duration.ofSeconds(10), Duration.ofSeconds(45));
-
-        public Settings {
-            if (batchSize < 1) {
-                throw new IllegalArgumentException("batchSize는 1 이상");
-            }
-            Objects.requireNonNull(pollInterval, "pollInterval");
-            Objects.requireNonNull(shutdownTimeout, "shutdownTimeout");
-        }
-    }
-
-    private record Row(UUID eventId, String topic, String messageKey, String payload, OffsetDateTime createdAt) {
-    }
-
-    private final JdbcClient jdbc;
+    private final OutboxRepository outbox;
     private final KafkaTemplate<String, String> kafka;
     private final PgNotificationListener listener;
     private final String schema;
     private final String instanceId;
-    private final Settings settings;
+    private final OutboxPublisherSettings settings;
     private final Duration lease;
-    private final String claimSql;
-    private final String publishedSql;
-    private final String releaseSql;
-    private final String releaseAllSql;
 
     private final Semaphore wakeup = new Semaphore(0);
     private final Set<CompletableFuture<?>> inFlight = ConcurrentHashMap.newKeySet();
@@ -93,45 +58,35 @@ public class OutboxPublisher implements SmartLifecycle {
     private ExecutorService callbacks;
 
     /**
-     * @param jdbc       서비스 커넥션 풀의 JdbcClient. 선점·완료 기록은 각각 한 문장(자동 커밋)
+     * @param outbox     서비스 스키마의 outbox 저장소. 선점·완료 기록은 각각 한 문장(자동 커밋)
      * @param kafka      서비스 설정(acks=all, 멱등 프로듀서)의 KafkaTemplate
      * @param listener   Pod의 LISTEN 연결. outbox_&lt;스키마&gt; 채널만 구독함
-     * @param schema     outbox_event가 있는 서비스 스키마
      * @param instanceId 선점한 발행기 표시(claimed_by, 64자 이하). 보통 Pod 이름
      */
-    public OutboxPublisher(JdbcClient jdbc, KafkaTemplate<String, String> kafka, PgNotificationListener listener,
-                           String schema, String instanceId, Settings settings) {
-        this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
+    public OutboxPublisher(OutboxRepository outbox, KafkaTemplate<String, String> kafka, PgNotificationListener listener,
+                           String instanceId, OutboxPublisherSettings settings) {
+        this.outbox = Objects.requireNonNull(outbox, "outbox");
         this.kafka = Objects.requireNonNull(kafka, "kafka");
         this.listener = Objects.requireNonNull(listener, "listener");
-        this.schema = OutboxSchemas.requireValid(schema);
-        this.instanceId = Objects.requireNonNull(instanceId, "instanceId");
-        if (instanceId.isBlank() || instanceId.length() > 64) {
+        this.schema = outbox.schema();
+        this.instanceId = requireInstanceId(instanceId);
+        this.settings = Objects.requireNonNull(settings, "settings");
+        this.lease = leaseOf(kafka);
+    }
+
+    /** claimed_by 컬럼 길이(64자)에 맞는지 확인 */
+    private static String requireInstanceId(String instanceId) {
+        if (instanceId == null || instanceId.isBlank() || instanceId.length() > 64) {
             throw new IllegalArgumentException("instanceId는 1~64자");
         }
-        this.settings = Objects.requireNonNull(settings, "settings");
-        this.lease = deliveryTimeout(kafka).plus(LEASE_MARGIN);
+        return instanceId;
+    }
 
-        this.claimSql = """
-                UPDATE %1$s.outbox_event
-                   SET claimed_by = :me, claimed_until = now() + make_interval(secs => :leaseSeconds)
-                 WHERE event_id IN (SELECT event_id FROM %1$s.outbox_event
-                                     WHERE published_at IS NULL
-                                       AND (claimed_until IS NULL OR claimed_until < now())
-                                     ORDER BY created_at
-                                     LIMIT :limit
-                                       FOR UPDATE SKIP LOCKED)
-                RETURNING event_id, topic, message_key, payload::text, created_at""".formatted(schema);
-        // 이미 발행된 건 누가 선점했든 완료로 기록(기한이 지나 다른 발행기가 가져갔어도 중복 발행을 줄임)
-        this.publishedSql = """
-                UPDATE %s.outbox_event SET published_at = now(), claimed_by = NULL, claimed_until = NULL
-                 WHERE event_id = :id AND published_at IS NULL""".formatted(schema);
-        this.releaseSql = """
-                UPDATE %s.outbox_event SET claimed_by = NULL, claimed_until = NULL
-                 WHERE event_id = :id AND claimed_by = :me AND published_at IS NULL""".formatted(schema);
-        this.releaseAllSql = """
-                UPDATE %s.outbox_event SET claimed_by = NULL, claimed_until = NULL
-                 WHERE claimed_by = :me AND published_at IS NULL""".formatted(schema);
+    /** 선점 기한 = 프로듀서 delivery.timeout.ms + 10초 */
+    private static Duration leaseOf(KafkaTemplate<String, String> kafka) {
+        Object value = kafka.getProducerFactory().getConfigurationProperties().get(ProducerConfig.DELIVERY_TIMEOUT_MS_CONFIG);
+        Duration deliveryTimeout = value == null ? DEFAULT_DELIVERY_TIMEOUT : Duration.ofMillis(Long.parseLong(value.toString()));
+        return deliveryTimeout.plus(LEASE_MARGIN);
     }
 
     /** 선점 기한 = delivery.timeout.ms + 10초 */
@@ -159,12 +114,12 @@ public class OutboxPublisher implements SmartLifecycle {
         if (!running) {
             return;
         }
-        var deadline = Instant.now().plus(settings.shutdownTimeout());
+        Instant deadline = Instant.now().plus(settings.shutdownTimeout());
         running = false;   // 새 선점을 멈춤
         wakeup.release();
         try {
             thread.join(remaining(deadline));
-            var pending = inFlight.toArray(CompletableFuture[]::new);
+            CompletableFuture<?>[] pending = inFlight.toArray(CompletableFuture[]::new);
             CompletableFuture.allOf(pending).get(remaining(deadline).toMillis(), TimeUnit.MILLISECONDS);
         } catch (TimeoutException e) {
             log.warn("종료 제한 시간 안에 ACK를 다 받지 못함 schema={} 남은 전송={}", schema, inFlight.size());
@@ -173,7 +128,7 @@ public class OutboxPublisher implements SmartLifecycle {
         } catch (Exception e) {
             log.warn("종료 중 전송 대기 오류 schema={}", schema, e);
         } finally {
-            var released = jdbc.sql(releaseAllSql).param("me", instanceId).update();
+            int released = outbox.releaseAll(instanceId);
             callbacks.shutdown();
             log.info("outbox 발행기 종료 schema={} 선점 해제={}", schema, released);
         }
@@ -224,16 +179,11 @@ public class OutboxPublisher implements SmartLifecycle {
     }
 
     private int publishBatch() {
-        var rows = jdbc.sql(claimSql)
-                .param("me", instanceId)
-                .param("leaseSeconds", lease.toMillis() / 1000.0)
-                .param("limit", settings.batchSize())
-                .query(Row.class)
-                .list()
+        List<OutboxRow> rows = outbox.claim(instanceId, lease, settings.batchSize())
                 .stream()
-                .sorted(Comparator.comparing(Row::createdAt))
+                .sorted(Comparator.comparing(OutboxRow::createdAt))
                 .toList();
-        for (var row : rows) {
+        for (OutboxRow row : rows) {
             if (!running) {
                 release(row.eventId());   // 종료 중이면 보내지 않고 선점을 풂
                 continue;
@@ -243,13 +193,13 @@ public class OutboxPublisher implements SmartLifecycle {
         return rows.size();
     }
 
-    private void send(Row row) {
+    private void send(OutboxRow row) {
         CompletableFuture<?> done;
         try {
             done = kafka.send(row.topic(), row.messageKey(), row.payload())
                     .handleAsync((result, error) -> {
                         if (error == null) {
-                            jdbc.sql(publishedSql).param("id", row.eventId()).update();
+                            outbox.markPublished(row.eventId());
                         } else {
                             log.warn("outbox 전송 실패, 선점 해제 eventId={} topic={}", row.eventId(), row.topic(), error);
                             release(row.eventId());
@@ -266,16 +216,12 @@ public class OutboxPublisher implements SmartLifecycle {
     }
 
     private void release(UUID eventId) {
-        jdbc.sql(releaseSql).param("id", eventId).param("me", instanceId).update();
+        outbox.release(eventId, instanceId);
     }
 
     private static Duration remaining(Instant deadline) {
-        var left = Duration.between(Instant.now(), deadline);
+        Duration left = Duration.between(Instant.now(), deadline);
         return left.isNegative() ? Duration.ZERO : left;
     }
 
-    private static Duration deliveryTimeout(KafkaTemplate<String, String> kafka) {
-        var value = kafka.getProducerFactory().getConfigurationProperties().get(ProducerConfig.DELIVERY_TIMEOUT_MS_CONFIG);
-        return value == null ? DEFAULT_DELIVERY_TIMEOUT : Duration.ofMillis(Long.parseLong(value.toString()));
-    }
 }

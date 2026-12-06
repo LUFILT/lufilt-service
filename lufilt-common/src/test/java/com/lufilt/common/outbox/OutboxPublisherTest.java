@@ -1,5 +1,7 @@
 package com.lufilt.common.outbox;
 
+import com.lufilt.common.outbox.repository.JdbcOutboxRepository;
+import com.lufilt.common.outbox.repository.OutboxRepository;
 import com.lufilt.common.pg.PgNotificationListener;
 import com.lufilt.common.testing.SharedKafka;
 import com.lufilt.db.MigratedPostgres;
@@ -26,11 +28,7 @@ import tools.jackson.databind.json.JsonMapper;
 import javax.sql.DataSource;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
@@ -50,11 +48,12 @@ class OutboxPublisherTest {
     static final MigratedPostgres.Login LOGIN = MigratedPostgres.createLogin("lufilt_api");
     static final DataSource DATA_SOURCE = LOGIN.dataSource();
     static final JdbcClient JDBC = JdbcClient.create(DATA_SOURCE);
+    static final OutboxRepository OUTBOX = new JdbcOutboxRepository(JDBC, SCHEMA);
     static final TransactionTemplate TX = new TransactionTemplate(new DataSourceTransactionManager(DATA_SOURCE));
     static final JsonMapper JSON = JsonMapper.builder().build();
     static final Duration LONG_POLL = Duration.ofMinutes(10);
 
-    final OutboxWriter writer = new OutboxWriter(JDBC, JSON, SCHEMA);
+    final OutboxWriter writer = new OutboxWriter(OUTBOX, JSON);
     final List<SmartLifecycle> started = new ArrayList<>();
     final String topic = "test.outbox." + UUID.randomUUID();
 
@@ -134,11 +133,11 @@ class OutboxPublisherTest {
     @Test
     void 선점_기한은_delivery_timeout_더하기_10초() {
         var kafka = realKafka(Map.of(ProducerConfig.DELIVERY_TIMEOUT_MS_CONFIG, 3_000, ProducerConfig.REQUEST_TIMEOUT_MS_CONFIG, 1_000));
-        var publisher = new OutboxPublisher(JDBC, kafka, startListener(), SCHEMA, "pod-a", OutboxPublisher.Settings.DEFAULT);
+        var publisher = new OutboxPublisher(OUTBOX, kafka, startListener(), "pod-a", OutboxPublisherSettings.DEFAULT);
 
         assertThat(publisher.lease()).isEqualTo(Duration.ofSeconds(13));
-        assertThat(new OutboxPublisher(JDBC, realKafka(Map.of()), startListener(), SCHEMA, "pod-a",
-                OutboxPublisher.Settings.DEFAULT).lease()).isEqualTo(Duration.ofSeconds(130));
+        assertThat(new OutboxPublisher(OUTBOX, realKafka(Map.of()), startListener(), "pod-a",
+                OutboxPublisherSettings.DEFAULT).lease()).isEqualTo(Duration.ofSeconds(130));
     }
 
     @Test
@@ -228,8 +227,8 @@ class OutboxPublisherTest {
 
     OutboxPublisher startPublisher(PgNotificationListener listener, KafkaTemplate<String, String> kafka,
                                    String instanceId, Duration pollInterval, Duration shutdownTimeout, int batchSize) {
-        var publisher = new OutboxPublisher(JDBC, kafka, listener, SCHEMA, instanceId,
-                new OutboxPublisher.Settings(batchSize, pollInterval, shutdownTimeout));
+        var publisher = new OutboxPublisher(OUTBOX, kafka, listener, instanceId,
+                new OutboxPublisherSettings(batchSize, pollInterval, shutdownTimeout));
         publisher.start();
         started.add(publisher);
         return publisher;

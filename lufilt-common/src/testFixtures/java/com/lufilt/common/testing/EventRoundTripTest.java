@@ -89,7 +89,7 @@ public abstract class EventRoundTripTest {
     /** 하위 클래스의 @DynamicPropertySource에서 부름. 재시도 간격만 짧게 줄임(200ms → 2초) */
     protected static void registerProperties(DynamicPropertyRegistry registry, String role) {
         ServiceTestProperties.register(registry, role);
-        registry.add("lufilt.kafka.retry.first-delay", () -> "200ms");
+        registry.add("lufilt.messaging.retry.first-delay", () -> "200ms");
     }
 
     @Test
