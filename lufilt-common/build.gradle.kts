@@ -33,6 +33,7 @@ dependencies {
     testFixturesImplementation(libs.junit.jupiter)
     testFixturesImplementation(libs.assertj.core)
     testFixturesImplementation(libs.awaitility)
+    testFixturesImplementation(libs.archunit.junit6)
 
     testImplementation(testFixtures(project(":db")))   // 마이그레이션한 PG18과 서비스 로그인 계정
     testImplementation(libs.spring.jdbc)

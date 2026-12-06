@@ -64,7 +64,8 @@ public class SplitDesign {
                     m("## 1.6", "arch-1.6-failure"),
                     m("## 1.7", "arch-1.7-redis"),
                     m("## 1.8", "arch-1.8-studio"),
-                    m("## 1.9", "arch-1.9-credit-payment"))),
+                    m("## 1.9", "arch-1.9-credit-payment"),
+                    m("## 1.10", "arch-1.10-code-structure"))),
             new Tab("판정 알고리즘.md", "# 판정 알고리즘", "판정 알고리즘", List.of(
                     m(null, "algo-1-3-refine-match-ad"),
                     m("## 4.", "algo-4-9-scoring-state"),
@@ -100,6 +101,7 @@ public class SplitDesign {
             new Work("프로젝트", List.of("api-3-projects", "api-3-studio-draft")),
             new Work("Studio (LLM)", List.of("arch-1.8-studio", "api-3-ai", "api-3-studio-draft")),
             new Work("크레딧·결제", List.of("arch-1.9-credit-payment", "api-3-billing", "api-3-webhooks")),
+            new Work("코드 구조·계층·DB 접근", List.of("arch-1.10-code-structure")),
             new Work("운영 API", List.of("api-3-admin")),
             new Work("공통 응답·오류 코드", List.of("api-1-2-common-errors")),
             new Work("DB 변경", List.of("core-3.3-db-rules", "core-3.4-integrity", "core-3.5-retention", "core-3.6-db-load")),
