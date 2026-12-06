@@ -11,6 +11,8 @@ import com.lufilt.common.outbox.repository.JdbcOutboxRepository;
 import com.lufilt.common.outbox.repository.OutboxRepository;
 import com.lufilt.common.pg.PgNotificationListener;
 import com.lufilt.common.retention.MessagingCleanup;
+import com.lufilt.common.retention.repository.JdbcMessagingCleanupRepository;
+import com.lufilt.common.retention.repository.MessagingCleanupRepository;
 import net.javacrumbs.shedlock.core.LockProvider;
 import net.javacrumbs.shedlock.spring.annotation.EnableSchedulerLock;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -90,10 +92,16 @@ public class LufiltMessagingConfiguration {
         return MessagingCleanup.lockProvider(jdbcTemplate, properties.schema());
     }
 
+
+    @Bean
+    MessagingCleanupRepository messagingCleanupRepository(JdbcClient jdbc, MessagingProperties properties) {
+        return new JdbcMessagingCleanupRepository(jdbc, properties.schema());
+    }
+
     /** 발행된 outbox 3일, 소비 기록 7일 뒤 삭제(1시간마다) */
     @Bean
-    MessagingCleanup messagingCleanup(JdbcClient jdbc, MessagingProperties properties) {
-        return new MessagingCleanup(jdbc, properties.schema(), properties.retention().batchSize());
+    MessagingCleanup messagingCleanup(MessagingCleanupRepository cleanups, MessagingProperties properties) {
+        return new MessagingCleanup(cleanups, properties.retention().batchSize());
     }
 
     /** 같은 이름으로 다시 뜬 프로세스와 구분하려고 무작위 값을 붙임(claimed_by 64자 이하) */
