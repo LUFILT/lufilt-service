@@ -24,7 +24,7 @@ import java.util.concurrent.*;
  *   <li>종료 때 새 선점을 멈추고 보낸 건의 ACK를 종료 제한 시간까지 기다린 뒤, 못 받은 행의 선점을 풂</li>
  * </ul>
  * DB 작업은 {@link OutboxRepository}가 맡음.
- * 스프링 빈 애너테이션이 없으므로 서비스 설정에서 빈으로 등록한다(SmartLifecycle로 시작·종료).
+ * 스프링 빈 애너테이션이 없으므로 서비스 설정에서 빈으로 등록한다(SmartLifecycle로 시작, 종료).
  */
 public class OutboxPublisher implements SmartLifecycle {
 
@@ -58,7 +58,7 @@ public class OutboxPublisher implements SmartLifecycle {
     private ExecutorService callbacks;
 
     /**
-     * @param outbox     서비스 스키마의 outbox 저장소. 선점·완료 기록은 각각 한 문장(자동 커밋)
+     * @param outbox     서비스 스키마의 outbox 저장소. 선점, 완료 기록은 각각 한 문장(자동 커밋)
      * @param kafka      서비스 설정(acks=all, 멱등 프로듀서)의 KafkaTemplate
      * @param listener   Pod의 LISTEN 연결. outbox_&lt;스키마&gt; 채널만 구독함
      * @param instanceId 선점한 발행기 표시(claimed_by, 64자 이하). 보통 Pod 이름

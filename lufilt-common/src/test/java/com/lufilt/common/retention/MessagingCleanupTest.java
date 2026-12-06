@@ -17,7 +17,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * 기한 지난 outbox·소비 기록 정리 통합 테스트(PG18, 서비스 로그인 계정 lufilt_api, account 스키마).
+ * 기한 지난 outbox, 소비 기록 정리 통합 테스트(PG18, 서비스 로그인 계정 lufilt_api, account 스키마).
  * 설계: docs/design/core-3.5-retention.md
  */
 class MessagingCleanupTest {

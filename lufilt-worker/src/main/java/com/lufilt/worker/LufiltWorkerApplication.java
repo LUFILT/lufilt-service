@@ -8,7 +8,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 public class LufiltWorkerApplication {
 
     public static void main(String[] args) {
-        LufiltTime.useUtcAsDefault();   // 시각은 UTC로 통일(DB 세션·로그 포함)
+        LufiltTime.useUtcAsDefault();   // 시각은 UTC로 통일(DB 세션, 로그 포함)
         SpringApplication.run(LufiltWorkerApplication.class, args);
     }
 }

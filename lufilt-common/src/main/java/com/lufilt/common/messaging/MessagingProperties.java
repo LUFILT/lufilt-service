@@ -11,7 +11,7 @@ import java.util.Objects;
 /**
  * 서비스 공통 메시징 설정(lufilt.messaging)
  *
- * @param schema        outbox·소비 기록·shedlock이 있는 서비스 스키마
+ * @param schema        outbox, 소비 기록, shedlock이 있는 서비스 스키마
  * @param instanceName  발행기 선점 표시의 앞부분. 보통 Pod 이름
  * @param consumerGroup 멱등 소비 기록의 컨슈머 그룹
  */

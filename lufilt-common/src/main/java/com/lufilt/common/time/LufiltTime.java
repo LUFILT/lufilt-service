@@ -5,8 +5,8 @@ import java.time.ZoneOffset;
 import java.util.TimeZone;
 
 /**
- * 시간대. 시각은 UTC로 통일하고(JVM 기본 시간대·DB 세션·로그), 업무 시간대(KST)는 이 상수로만 쓴다.
- * 설계: 회차·일 집계·날짜는 KST 기준, API 응답 시각은 +09:00(docs/design/api-1-2-common-errors.md)
+ * 시간대. 시각은 UTC로 통일하고(JVM 기본 시간대, DB 세션, 로그), 업무 시간대(KST)는 이 상수로만 쓴다.
+ * 설계: 회차, 일 집계, 날짜는 KST 기준, API 응답 시각은 +09:00(docs/design/api-1-2-common-errors.md)
  */
 public final class LufiltTime {
 

@@ -15,7 +15,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 /**
  * 왕복 테스트용 레코드 리스너. 서비스의 ProcessedEventHandler와 재시도 토픽 설정을 그대로 쓴다.
  * 받은 횟수(deliveries)와 실제 처리한 횟수(processed)를 이벤트별로 센다.
- * data.failTimes번째 받을 때까지는 일부러 실패한다(재시도·DLT 확인용).
+ * data.failTimes번째 받을 때까지는 일부러 실패한다(재시도, DLT 확인용).
  * 테스트 토픽은 서비스 토픽처럼 NewTopic으로 만든다(브로커 자동 생성을 끔).
  */
 public class RoundTripListener {

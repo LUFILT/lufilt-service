@@ -32,9 +32,9 @@ import static org.awaitility.Awaitility.await;
 
 /**
  * 서비스 이벤트 왕복 테스트(서비스 하나 안에서 outbox 저장 → 발행 → 소비).
- * 서비스 application.yml 설정(프로듀서 acks=all·멱등, 컨슈머, 재시도 토픽)을 그대로 쓴다.
+ * 서비스 application.yml 설정(프로듀서 acks=all, 멱등, 컨슈머, 재시도 토픽)을 그대로 쓴다.
  * 브로커는 토픽 자동 생성을 끈 상태라 서비스가 만든 토픽만 있다.
- * 서비스마다 스키마·로그인 역할·컨슈머 그룹·발행 토픽만 넘기는 하위 클래스를 둔다:
+ * 서비스마다 스키마, 로그인 역할, 컨슈머 그룹, 발행 토픽만 넘기는 하위 클래스를 둔다:
  * <pre>{@code
  * @SpringBootTest
  * class WorkerEventRoundTripTest extends EventRoundTripTest {
@@ -76,7 +76,7 @@ public abstract class EventRoundTripTest {
     MessagingCleanup cleanup;
 
     /**
-     * @param schema        서비스 스키마(outbox_event·processed_event)
+     * @param schema        서비스 스키마(outbox_event, processed_event)
      * @param consumerGroup 서비스 컨슈머 그룹(spring.kafka.consumer.group-id)
      * @param publishedTopics 서비스가 발행하는 토픽(설계 arch-1.5 표)
      */

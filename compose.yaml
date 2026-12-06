@@ -4,7 +4,7 @@
 #   DB_URL=jdbc:postgresql://localhost:<LOCAL_PG_PORT, 기본 5432>/lufilt DB_USERNAME=collector_local DB_PASSWORD=<LOCAL_DB_PASSWORD>
 #   KAFKA_BOOTSTRAP_SERVERS=localhost:9092
 # 운영처럼 Flyway는 마이그레이션 계정으로만 돌리고, 서비스는 역할을 받은 로그인 계정으로 붙음
-# 이미지 버전은 테스트 컨테이너(MigratedPostgres, SharedKafka)·Flyway 라이브러리와 맞춤
+# 이미지 버전은 테스트 컨테이너(MigratedPostgres, SharedKafka), Flyway 라이브러리와 맞춤
 
 name: lufilt
 

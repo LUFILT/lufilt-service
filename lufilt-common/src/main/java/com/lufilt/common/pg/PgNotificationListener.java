@@ -24,7 +24,7 @@ import java.util.regex.Pattern;
  * PostgreSQL이 보관하지 않으므로 모든 처리기를 한 번씩 호출한다.
  * <p>
  * 처리기는 알림 스레드에서 호출되므로 짧게 끝내야 한다(무거운 일은 다른 스레드로 넘김).
- * 스프링 빈 애너테이션이 없으므로 서비스 설정에서 빈으로 등록한다(SmartLifecycle로 시작·종료).
+ * 스프링 빈 애너테이션이 없으므로 서비스 설정에서 빈으로 등록한다(SmartLifecycle로 시작, 종료).
  */
 public class PgNotificationListener implements SmartLifecycle {
 

@@ -33,7 +33,7 @@ import java.time.Duration;
 import java.util.UUID;
 
 /**
- * 서비스 공통 메시징 빈: outbox 쓰기·발행, 멱등 소비·재시도 토픽, Pod의 LISTEN 연결, 기한 지난 기록 정리.
+ * 서비스 공통 메시징 빈: outbox 쓰기, 발행, 멱등 소비, 재시도 토픽, Pod의 LISTEN 연결, 기한 지난 기록 정리.
  * 서비스 설정에서 @Import로 불러 씀. 설정은 {@link MessagingProperties}.
  * 설계: docs/design/arch-1.5-kafka.md, core-3.6-db-load.md, core-3.5-retention.md
  */
@@ -73,14 +73,14 @@ public class LufiltMessagingConfiguration {
         return new JdbcProcessedEventRepository(jdbc, properties.schema());
     }
 
-    /** 레코드 리스너용 멱등 소비(processed_event). 수집 토픽 묶음 리스너는 따로(consumer_offset·failed_event) */
+    /** 레코드 리스너용 멱등 소비(processed_event). 수집 토픽 묶음 리스너는 따로(consumer_offset, failed_event) */
     @Bean
     ProcessedEventHandler processedEventHandler(ProcessedEventRepository processedEvents, TransactionTemplate tx,
                                                 JsonMapper json, MessagingProperties properties) {
         return new ProcessedEventHandler(processedEvents, tx, json, properties.consumerGroup());
     }
 
-    /** 모든 레코드 리스너에 적용: 1분·10분 뒤 재시도, 그래도 실패하면 DLT */
+    /** 모든 레코드 리스너에 적용: 1분, 10분 뒤 재시도, 그래도 실패하면 DLT */
     @Bean
     RetryTopicConfiguration retryTopicConfiguration(KafkaTemplate<String, String> kafka, MessagingProperties properties) {
         return RetryTopics.configuration(kafka, properties.retry().firstDelay());

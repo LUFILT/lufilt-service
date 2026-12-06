@@ -47,7 +47,7 @@ jobs:
           missing=0
           for name in AWS_REGION AWS_WEB_DEPLOY_ROLE_ARN WEB_BUCKET WEB_DISTRIBUTION_ID VITE_API_ORIGIN; do
             if [ -z "${!name}" ]; then
-              echo "::error::production 환경의 변수·시크릿 비어 있음: $name (lufilt-gitops/infra/github에서 terraform apply)"
+              echo "::error::production 환경의 변수, 시크릿 비어 있음: $name (lufilt-gitops/infra/github에서 terraform apply)"
               missing=1
             fi
           done

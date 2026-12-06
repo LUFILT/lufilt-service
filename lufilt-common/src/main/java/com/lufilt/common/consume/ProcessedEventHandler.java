@@ -15,7 +15,7 @@ import java.util.function.Consumer;
  * 오프셋은 리스너가 정상으로 끝난 뒤 커밋됨(ack-mode record), 그사이 종료되면 같은 이벤트를 다시 받지만 업무 처리는 한 번만 됨
  * 처리 중 예외는 롤백하고 그대로 던져 재시도 토픽으로 보낸다(로그만 남기고 삼키지 않음).
  * <p>
- * 수집 토픽 묶음 리스너(consumer_offset·failed_event)는 worker 전용
+ * 수집 토픽 묶음 리스너(consumer_offset, failed_event)는 worker 전용
  * DB 작업은 {@link ProcessedEventRepository}가 맡음.
  */
 public class ProcessedEventHandler {
