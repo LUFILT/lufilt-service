@@ -20,7 +20,7 @@ dependencies {
     compileOnly(libs.slf4j.api)
     compileOnly(libs.shedlock.spring)
     compileOnly(libs.shedlock.provider.jdbc.template)
-
+    compileOnly(libs.spring.boot.jdbc)   // DataSourceProperties, @ConfigurationProperties
     // 다른 모듈 테스트와 같이 쓰는 Kafka 컨테이너, 서비스 테스트 속성, 왕복 테스트
     // 공개 메서드에 드러나는 타입(DynamicPropertyRegistry)만 api
     testFixturesApi(platform(libs.spring.boot.dependencies))

@@ -1,5 +1,6 @@
 package com.lufilt.common.retention;
 
+import com.lufilt.common.retention.repository.JdbcMessagingCleanupRepository;
 import com.lufilt.db.MigratedPostgres;
 import net.javacrumbs.shedlock.core.LockConfiguration;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,7 +28,7 @@ class MessagingCleanupTest {
     /** 기한 지난 행보다 작게 잡아 여러 번 끊어 지우는지 확인 */
     static final int BATCH = 2;
 
-    final MessagingCleanup cleanup = new MessagingCleanup(JDBC, SCHEMA, BATCH);
+    final MessagingCleanup cleanup = new MessagingCleanup(new JdbcMessagingCleanupRepository(JDBC, SCHEMA), BATCH);
 
     @BeforeEach
     void clean() {
