@@ -98,10 +98,11 @@ public class LufiltMessagingConfiguration {
         return new JdbcMessagingCleanupRepository(jdbc, properties.schema());
     }
 
-    /** 발행된 outbox 3일, 소비 기록 7일 뒤 삭제(1시간마다) */
+    /** 기한 지난 발행 outbox와 소비 기록 삭제(1시간마다). 기한은 lufilt.messaging.retention */
     @Bean
     MessagingCleanup messagingCleanup(MessagingCleanupRepository cleanups, MessagingProperties properties) {
-        return new MessagingCleanup(cleanups, properties.retention().batchSize());
+        MessagingProperties.Retention retention = properties.retention();
+        return new MessagingCleanup(cleanups, retention.outbox(), retention.processed(), retention.batchSize());
     }
 
     /** 같은 이름으로 다시 뜬 프로세스와 구분하려고 무작위 값을 붙임(claimed_by 64자 이하) */

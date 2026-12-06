@@ -3,6 +3,7 @@ package com.lufilt.common.retention.repository;
 import com.lufilt.common.outbox.OutboxSchemas;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
 
@@ -27,12 +28,13 @@ public class JdbcMessagingCleanupRepository implements MessagingCleanupRepositor
 
     /** 발행하지 못한 행은 기한이 지나도 남김(복구 뒤 발행) */
     @Override
-    public int deleteExpiredOutbox(int limit) {
+    public int deleteExpiredOutbox(Duration age, int limit) {
         return jdbc.sql("""
                         DELETE FROM %1$s.outbox_event WHERE event_id IN (
                           SELECT event_id FROM %1$s.outbox_event
-                          WHERE published_at IS NOT NULL AND event_id < (SELECT uuidv7(interval '-3 days'))
+                          WHERE published_at IS NOT NULL AND event_id < (SELECT uuidv7(-make_interval(secs => :ageSeconds)))
                           ORDER BY event_id LIMIT :n)""".formatted(schema))
+                .param("ageSeconds", age.toSeconds())
                 .param("n", limit)
                 .update();
     }
@@ -45,13 +47,14 @@ public class JdbcMessagingCleanupRepository implements MessagingCleanupRepositor
     }
 
     @Override
-    public int deleteExpiredProcessed(String consumerGroup, int limit) {
+    public int deleteExpiredProcessed(String consumerGroup, Duration age, int limit) {
         return jdbc.sql("""
                         DELETE FROM %1$s.processed_event WHERE (consumer_group, event_id) IN (
                           SELECT consumer_group, event_id FROM %1$s.processed_event
-                          WHERE consumer_group = :g AND event_id < (SELECT uuidv7(interval '-7 days'))
+                          WHERE consumer_group = :g AND event_id < (SELECT uuidv7(-make_interval(secs => :ageSeconds)))
                           ORDER BY event_id LIMIT :n)""".formatted(schema))
                 .param("g", consumerGroup)
+                .param("ageSeconds", age.toSeconds())
                 .param("n", limit)
                 .update();
     }

@@ -1,5 +1,6 @@
 package com.lufilt.common.messaging;
 
+import com.lufilt.common.event.KafkaTopics;
 import com.lufilt.common.outbox.OutboxSchemas;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
@@ -40,6 +41,14 @@ public record MessagingProperties(
     }
 
     /** 정리 작업 한 번에 지우는 행 수 */
-    public record Retention(@DefaultValue("5000") int batchSize) {
+    public record Retention(@DefaultValue("5000") int batchSize,
+                            @DefaultValue("7d") Duration outbox,
+                            @DefaultValue("14d") Duration processed) {
+        public Retention {
+            if (processed.compareTo(KafkaTopics.RETENTION) <= 0) {
+                throw new IllegalArgumentException(
+                        "lufilt.messaging.retention.processed는 토픽 보관(" + KafkaTopics.RETENTION + ")보다 길어야 함: " + processed);
+            }
+        }
     }
 }
