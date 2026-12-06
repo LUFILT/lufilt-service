@@ -1,9 +1,11 @@
 package com.lufilt.common.event;
 
 import org.apache.kafka.clients.admin.NewTopic;
+import org.apache.kafka.common.config.TopicConfig;
 import org.springframework.kafka.config.TopicBuilder;
 import org.springframework.kafka.core.KafkaAdmin;
 
+import java.time.Duration;
 import java.util.Arrays;
 
 /**
@@ -35,14 +37,18 @@ public final class KafkaTopics {
     public static final Topic COMMAND_APPLIED = new Topic("admin.command-applied.v1", 1);
     /** api → collector(재생 가능 여부 재확인). 키 platform:externalId */
     public static final Topic PLAYBACK_REPORTED = new Topic("account.playback-reported.v1", 1);
-
+    /** 토픽 보관 기한(설계 core-3.5). 소비 기록 보관은 이보다 길어야 함(MessagingProperties에서 검사) */
+    public static final Duration RETENTION = Duration.ofDays(7);
     private KafkaTopics() {
     }
 
-    /** 서비스 설정에서 빈으로 등록함. KafkaAdmin이 시작할 때 없는 토픽을 만든다 */
+    /** 서비스 설정에서 빈으로 등록함. KafkaAdmin이 시작할 때 없는 토픽을 만듦(이미 있는 토픽은 무시함) */
     public static KafkaAdmin.NewTopics newTopics(Topic... topics) {
         return new KafkaAdmin.NewTopics(Arrays.stream(topics)
-                .map(t -> TopicBuilder.name(t.name()).partitions(t.partitions()).build())
+                .map(t -> TopicBuilder.name(t.name())
+                        .partitions(t.partitions())
+                        .config(TopicConfig.RETENTION_MS_CONFIG, String.valueOf(RETENTION.toMillis()))
+                        .build())
                 .toArray(NewTopic[]::new));
     }
 }
