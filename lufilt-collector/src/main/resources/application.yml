@@ -10,6 +10,14 @@ spring:
 lufilt:
   messaging:
     schema: collection
+  collector:
+    round:
+      # 회차 작업 주기(15분의 배수, 정각 기준. 30분이면 00분, 30분 회차). 배압 때 CHART를 30m으로 늘림(설계 1.6)
+      periods:
+        CHART: 15m
+        WEBSUB_DETAIL: 15m
+        VIDEO_STATS: 30m
+        IG_RECENT: 30m
 
 server:
   port: ${SERVER_PORT:8081}   # 로컬에서 세 서비스를 함께 띄워도 겹치지 않게 서비스마다 기본값이 다름
