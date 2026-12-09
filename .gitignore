@@ -28,6 +28,7 @@
 !/lufilt-worker/
 !/lufilt-api/
 !/web/
+!/Dockerfile
 # docs/는 허용하지 않음
 
 # ===== 2. 비밀값 =====
