@@ -1,5 +1,5 @@
 // 마이그레이션 SQL(db/migration) 검증 모듈. 배포 산출물은 없음(운영 적용은 PreSync Job의 공식 Flyway 이미지)
-// - test: V1, V2 적용과 서비스 계정 권한 검증
+// - test: V1·V2 적용과 서비스 계정 권한 검증
 // - testFixtures: 마이그레이션한 PG18과 서비스 로그인 계정을 다른 모듈 테스트에 제공
 plugins {
     java

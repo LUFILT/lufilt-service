@@ -17,7 +17,7 @@ import static org.assertj.core.api.Assertions.catchThrowableOfType;
 /**
  * 서비스 로그인 계정 권한 검증. 로그인 계정은 인프라 방식대로 만든다:
  * {@code CREATE ROLE <계정> LOGIN PASSWORD ...; GRANT <서비스 역할> TO <계정>;}
- * 역할, 권한 자체는 V1에 있고, 여기서는 마이그레이션 계정으로 적용한 결과가 의도대로인지만 본다.
+ * 역할·권한 자체는 V1에 있고, 여기서는 마이그레이션 계정으로 적용한 결과가 의도대로인지만 본다.
  * 설계: docs/design/core-3.3-db-rules.md
  */
 class ServiceRoleTest {
@@ -75,7 +75,7 @@ class ServiceRoleTest {
         // 컬럼 단위: 지급량은 못 바꾸고 잔여량만 바꿈
         assertDenied(api, "UPDATE billing.credit_grant SET amount = amount WHERE false");
         assertAllowed(api, "UPDATE billing.credit_grant SET remaining = remaining WHERE false");
-        // 대조: 원장은 추가는 됨(REVOKE가 UPDATE, DELETE만 막는지)
+        // 대조: 원장은 추가는 됨(REVOKE가 UPDATE·DELETE만 막는지)
         assertThat(hasTablePrivilege(login(API), "billing.credit_ledger", "INSERT")).isTrue();
 
         var worker = services.get(WORKER);

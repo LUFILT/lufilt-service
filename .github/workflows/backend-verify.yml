@@ -1,7 +1,7 @@
 name: backend-verify
 
 # 필수 검사(backend-verify)라 모든 PR에서 돌아 결과를 남김. 경로 필터를 걸면 백엔드를 안 바꾼 PR이 검사 대기에서 멈춤
-# 백엔드 파일이 바뀐 PR만 ./gradlew build(컴파일, 단위, 아키텍처 테스트, bootJar)를 돌리고, 나머지는 빌드 단계를 건너뜀
+# 백엔드 파일이 바뀐 PR만 ./gradlew build(컴파일, 단위·아키텍처 테스트, bootJar)를 돌리고, 나머지는 빌드 단계를 건너뜀
 # 시크릿을 쓰지 않음. 포크에서 온 PR도 읽기 권한으로만 돎
 on:
   pull_request:

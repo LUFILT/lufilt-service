@@ -56,7 +56,7 @@ public final class MigratedPostgres {
         var username = role + "_" + UUID.randomUUID().toString().substring(0, 8);
         var password = randomPassword();
         var admin = JdbcClient.create(superuser());
-        // CREATE ROLE, GRANT는 바인드 변수를 못 씀. 역할 이름은 위에서 형식을 확인했고 나머지는 무작위 값
+        // CREATE ROLE·GRANT는 바인드 변수를 못 씀. 역할 이름은 위에서 형식을 확인했고 나머지는 무작위 값
         admin.sql("CREATE ROLE " + username + " LOGIN PASSWORD '" + password + "'").update();
         admin.sql("GRANT " + role + " TO " + username).update();
         return new Login(PG.getJdbcUrl(), username, password);
