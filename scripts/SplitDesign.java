@@ -64,7 +64,8 @@ public class SplitDesign {
                     m("## 1.6", "arch-1.6-failure"),
                     m("## 1.7", "arch-1.7-redis"),
                     m("## 1.8", "arch-1.8-studio"),
-                    m("## 1.9", "arch-1.9-credit-payment"))),
+                    m("## 1.9", "arch-1.9-credit-payment"),
+                    m("## 1.10", "arch-1.10-code-structure"))),
             new Tab("판정 알고리즘.md", "# 판정 알고리즘", "판정 알고리즘", List.of(
                     m(null, "algo-1-3-refine-match-ad"),
                     m("## 4.", "algo-4-9-scoring-state"),
@@ -91,22 +92,23 @@ public class SplitDesign {
     /** INDEX의 작업별 바로가기 */
     static final List<Work> WORK_MAP = List.of(
             new Work("수집 (collector)", List.of("arch-1.4-round-flow", "arch-1.5-kafka", "core-3.5-retention")),
-            new Work("정제·판정 (worker)", List.of("algo-1-3-refine-match-ad", "algo-4-9-scoring-state", "arch-1.4-round-flow")),
-            new Work("전망·검증", List.of("algo-10-14-forecast-policy")),
-            new Work("Kafka 발행·소비·복구", List.of("arch-1.5-kafka")),
+            new Work("정제, 판정 (worker)", List.of("algo-1-3-refine-match-ad", "algo-4-9-scoring-state", "arch-1.4-round-flow")),
+            new Work("전망, 검증", List.of("algo-10-14-forecast-policy")),
+            new Work("Kafka 발행, 소비, 복구", List.of("arch-1.5-kafka")),
             new Work("트렌드 조회 API", List.of("api-3-trends", "api-3-models", "core-3.6-db-load")),
-            new Work("회원·인증", List.of("api-3-auth", "api-3-members", "core-2.2-sse-security")),
-            new Work("관심 목록·알림·SSE", List.of("api-3-watchlist", "api-5-sse")),
+            new Work("회원, 인증", List.of("api-3-auth", "api-3-members", "core-2.2-sse-security")),
+            new Work("관심 목록, 알림, SSE", List.of("api-3-watchlist", "api-5-sse")),
             new Work("프로젝트", List.of("api-3-projects", "api-3-studio-draft")),
             new Work("Studio (LLM)", List.of("arch-1.8-studio", "api-3-ai", "api-3-studio-draft")),
-            new Work("크레딧·결제", List.of("arch-1.9-credit-payment", "api-3-billing", "api-3-webhooks")),
+            new Work("크레딧, 결제", List.of("arch-1.9-credit-payment", "api-3-billing", "api-3-webhooks")),
+            new Work("코드 구조, 계층, DB 접근", List.of("arch-1.10-code-structure")),
             new Work("운영 API", List.of("api-3-admin")),
-            new Work("공통 응답·오류 코드", List.of("api-1-2-common-errors")),
+            new Work("공통 응답, 오류 코드", List.of("api-1-2-common-errors")),
             new Work("DB 변경", List.of("core-3.3-db-rules", "core-3.4-integrity", "core-3.5-retention", "core-3.6-db-load")),
             new Work("장애 대응", List.of("arch-1.6-failure", "arch-1.7-redis")),
-            new Work("배포·인프라", List.of("arch-1.3-stack-infra", "deploy-guide")),
+            new Work("배포, 인프라", List.of("arch-1.3-stack-infra", "deploy-guide")),
             new Work("테스트 작성", List.of("test-cases")),
-            new Work("일정·범위", List.of("core-4-plan", "core-1-architecture")));
+            new Work("일정, 범위", List.of("core-4-plan", "core-1-architecture")));
 
     /** UTF-8로 읽고 BOM을 떼고 줄바꿈을 \n으로 맞춘다(Windows에서 내보낸 CRLF 파일 대비) */
     static String readText(Path p) throws IOException {
@@ -213,7 +215,7 @@ public class SplitDesign {
         }
         String text = heads.size() == 1
                 ? heads.get(0)
-                : heads.get(0) + ": " + String.join(" · ", heads.subList(1, heads.size()));
+                : heads.get(0) + ": " + String.join(", ", heads.subList(1, heads.size()));
         return truncate(text, 120);
     }
 
@@ -318,7 +320,7 @@ public class SplitDesign {
                 "# 설계 문서 색인",
                 "",
                 "- 원본: Claude Docs 'LUFILT 시스템 설계서'. 이 폴더는 탭을 나눈 사본이라 직접 고치지 않음",
-                "- 읽는 법: 전체를 읽지 말고 아래에서 작업에 맞는 파일만 열 것. 표·API·용어는 먼저 "
+                "- 읽는 법: 전체를 읽지 말고 아래에서 작업에 맞는 파일만 열 것. 표, API, 용어는 먼저 "
                         + "`grep -rn \"<키워드>\" docs/design/`",
                 "- DB 표는 `docs/design/schema-map.md`에서 찾고, `db/migration/V1__init.sql`은 그 표 부분만 읽음",
                 "- 그림(ERD, 구성도)은 원본 문서에만 있음"));

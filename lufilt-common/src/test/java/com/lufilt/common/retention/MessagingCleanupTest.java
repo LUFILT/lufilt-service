@@ -1,5 +1,6 @@
 package com.lufilt.common.retention;
 
+import com.lufilt.common.retention.repository.JdbcMessagingCleanupRepository;
 import com.lufilt.db.MigratedPostgres;
 import net.javacrumbs.shedlock.core.LockConfiguration;
 import org.junit.jupiter.api.BeforeEach;
@@ -16,7 +17,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * 기한 지난 outbox·소비 기록 정리 통합 테스트(PG18, 서비스 로그인 계정 lufilt_api, account 스키마).
+ * 기한 지난 outbox, 소비 기록 정리 통합 테스트(PG18, 서비스 로그인 계정 lufilt_api, account 스키마).
  * 설계: docs/design/core-3.5-retention.md
  */
 class MessagingCleanupTest {
@@ -26,8 +27,11 @@ class MessagingCleanupTest {
     static final JdbcClient JDBC = JdbcClient.create(DATA_SOURCE);
     /** 기한 지난 행보다 작게 잡아 여러 번 끊어 지우는지 확인 */
     static final int BATCH = 2;
+    static final Duration OUTBOX_AGE = Duration.ofDays(7);
+    static final Duration PROCESSED_AGE = Duration.ofDays(14);
 
-    final MessagingCleanup cleanup = new MessagingCleanup(JDBC, SCHEMA, BATCH);
+    final MessagingCleanup cleanup = new MessagingCleanup(new JdbcMessagingCleanupRepository(JDBC, SCHEMA),
+            OUTBOX_AGE, PROCESSED_AGE, BATCH);
 
     @BeforeEach
     void clean() {
@@ -36,11 +40,11 @@ class MessagingCleanupTest {
     }
 
     @Test
-    void 발행하고_3일_지난_outbox만_끊어서_모두_지운다() {
-        var expired = List.of(outbox("-4 days", true), outbox("-4 days", true), outbox("-3 days -1 minute", true),
-                outbox("-10 days", true), outbox("-5 days", true));   // BATCH의 2배 넘게: 3번 돌아야 다 지움
+    void 발행하고_7일_지난_outbox만_끊어서_모두_지운다() {
+        var expired = List.of(outbox("-8 days", true), outbox("-8 days", true), outbox("-7 days -1 minute", true),
+                outbox("-10 days", true), outbox("-9 days", true));   // BATCH의 2배 넘게: 3번 돌아야 다 지움
         var unpublished = outbox("-10 days", false);   // 복구 뒤 발행해야 하므로 남김
-        var recent = outbox("-2 days -23 hours", true);
+        var recent = outbox("-6 days -23 hours", true);
         var now = outbox("0 days", true);
 
         var result = cleanup.run();
@@ -51,23 +55,23 @@ class MessagingCleanupTest {
 
     @Test
     void 기한_지난_행이_BATCH의_배수여도_멈춘다() {
-        outbox("-4 days", true);
-        outbox("-4 days", true);
-        outbox("-4 days", true);
-        outbox("-4 days", true);
+        outbox("-8 days", true);
+        outbox("-8 days", true);
+        outbox("-8 days", true);
+        outbox("-8 days", true);
 
         assertThat(cleanup.run().outbox()).isEqualTo(4);
         assertThat(cleanup.run().outbox()).isZero();
     }
 
     @Test
-    void 소비_기록은_컨슈머_그룹마다_7일_지난_것만_지운다() {
-        processed("lufilt-api", "-8 days");
-        processed("lufilt-api", "-8 days");
-        processed("lufilt-api", "-7 days -1 minute");
-        var apiRecent = processed("lufilt-api", "-6 days -23 hours");
+    void 소비_기록은_컨슈머_그룹마다_14일_지난_것만_지운다() {
+        processed("lufilt-api", "-15 days");
+        processed("lufilt-api", "-15 days");
+        processed("lufilt-api", "-14 days -1 minute");
+        var apiRecent = processed("lufilt-api", "-13 days -23 hours");
         processed("old-group", "-30 days");
-        processed("old-group", "-9 days");
+        processed("old-group", "-16 days");
         var oldGroupRecent = processed("old-group", "0 days");
 
         var result = cleanup.run();
