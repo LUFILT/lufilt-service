@@ -11,7 +11,7 @@ java {
 
 dependencies {
     implementation(platform(libs.spring.boot.dependencies))
-    implementation(project(":lufilt-common"))
+    implementation(project(":lufilt-messaging"))
     implementation(libs.spring.boot.starter.webmvc)
     implementation(libs.spring.boot.starter.actuator)
     implementation(libs.spring.boot.starter.jdbc)
@@ -25,7 +25,7 @@ dependencies {
     testImplementation(libs.spring.boot.starter.webmvc.test)
     testImplementation(libs.archunit.junit6)
     testImplementation(testFixtures(project(":db")))   // 마이그레이션한 PG18과 서비스 로그인 계정
-    testImplementation(testFixtures(project(":lufilt-common")))   // 테스트 Kafka, 서비스 테스트 속성, 왕복 테스트
+    testImplementation(testFixtures(project(":lufilt-messaging")))   // 테스트 Kafka, 서비스 테스트 속성, 왕복 테스트
     testImplementation(libs.awaitility)
     testRuntimeOnly(libs.junit.platform.launcher)
 }

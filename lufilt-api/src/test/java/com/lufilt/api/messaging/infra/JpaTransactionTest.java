@@ -1,7 +1,7 @@
 package com.lufilt.api.messaging.infra;
 
-import com.lufilt.common.consume.ProcessedEventHandler;
-import com.lufilt.common.testing.ServiceTestProperties;
+import com.lufilt.messaging.consumer.ProcessedEventHandler;
+import com.lufilt.messaging.testing.ServiceTestProperties;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

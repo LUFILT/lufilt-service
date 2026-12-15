@@ -1,6 +1,6 @@
 package com.lufilt.collector;
 
-import com.lufilt.common.time.LufiltTime;
+import com.lufilt.messaging.time.LufiltTime;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 

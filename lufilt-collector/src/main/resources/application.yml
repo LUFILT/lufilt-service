@@ -1,6 +1,6 @@
 spring:
   config:
-    import: classpath:lufilt-common.yml
+    import: classpath:lufilt-messaging.yml
   application:
     name: lufilt-collector
   datasource:

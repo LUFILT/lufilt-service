@@ -1,7 +1,7 @@
 package com.lufilt.collector.round.infra;
 
 import com.lufilt.collector.round.application.RoundStarter;
-import com.lufilt.common.time.LufiltTime;
+import com.lufilt.messaging.time.LufiltTime;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;

@@ -1,9 +1,9 @@
 package com.lufilt.api.messaging.infra;
 
 import com.lufilt.api.LufiltApiApplication;
-import com.lufilt.common.outbox.OutboxPublisher;
-import com.lufilt.common.pg.PgNotificationListener;
-import com.lufilt.common.testing.SharedKafka;
+import com.lufilt.messaging.outbox.OutboxPublisher;
+import com.lufilt.messaging.pg.PgNotificationListener;
+import com.lufilt.messaging.testing.SharedKafka;
 import com.lufilt.db.MigratedPostgres;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.builder.SpringApplicationBuilder;

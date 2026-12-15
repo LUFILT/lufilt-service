@@ -5,7 +5,7 @@
 - `lufilt-collector`: 수집 → Kafka 발행
 - `lufilt-worker`: Kafka 소비, 저장, 정제, 판정 Job
 - `lufilt-api`: API, SSE 알림, Studio, 크레딧, 결제
-- `lufilt-common`: 이벤트 봉투, 오류 코드, 로깅 (도메인 로직 금지)
+- `lufilt-messaging`: 이벤트 봉투, 오류 코드, 로깅 (도메인 로직 금지)
 
 ## 패키지 구조
 - `com.lufilt.<서비스>.<기능>.{domain,application,infra,web}`: 기능별 패키지 안에 계층을 둠
@@ -15,7 +15,7 @@
   - domain: 엔티티(`@Entity`)와 도메인 규칙. `jakarta.persistence`만 허용, 스프링 금지
   - infra: JdbcClient Repository 구현, OpenFeign 클라이언트, Kafka, Redis, 스케줄러
 - DTO는 도메인 객체와 분리. Controller는 엔티티를 그대로 응답하지 않음
-- 서비스 모듈끼리는 의존하지 않음(공통은 `lufilt-common`만) (테스트의 testFixtures(project(":db"))는 예외)
+- 서비스 모듈끼리는 의존하지 않음(공통은 `lufilt-messaging`만) (테스트의 testFixtures(project(":db"))는 예외)
 
 ## DB 접근
 | 상황 | 쓰는 것 |

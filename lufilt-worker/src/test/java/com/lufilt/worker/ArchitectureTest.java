@@ -1,6 +1,6 @@
 package com.lufilt.worker;
 
-import com.lufilt.common.testing.LufiltArchitectureRules;
+import com.lufilt.messaging.testing.LufiltArchitectureRules;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;

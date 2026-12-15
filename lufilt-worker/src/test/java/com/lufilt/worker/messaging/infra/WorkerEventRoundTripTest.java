@@ -1,7 +1,7 @@
 package com.lufilt.worker.messaging.infra;
 
-import com.lufilt.common.event.KafkaTopics;
-import com.lufilt.common.testing.EventRoundTripTest;
+import com.lufilt.messaging.event.KafkaTopics;
+import com.lufilt.messaging.testing.EventRoundTripTest;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;

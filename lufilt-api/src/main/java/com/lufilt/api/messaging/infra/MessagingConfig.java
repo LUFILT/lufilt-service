@@ -1,7 +1,7 @@
 package com.lufilt.api.messaging.infra;
 
-import com.lufilt.common.event.KafkaTopics;
-import com.lufilt.common.messaging.LufiltMessagingConfiguration;
+import com.lufilt.messaging.event.KafkaTopics;
+import com.lufilt.messaging.config.LufiltMessagingConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;

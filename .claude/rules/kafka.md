@@ -3,7 +3,7 @@ paths:
   - "lufilt-collector/**/*.java"
   - "lufilt-worker/**/*.java"
   - "lufilt-api/**/*.java"
-  - "lufilt-common/**/*.java"
+  - "lufilt-messaging/**/*.java"
 ---
 
 # Kafka 규칙

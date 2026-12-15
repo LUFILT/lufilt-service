@@ -1,6 +1,6 @@
 package com.lufilt.collector.round.domain;
 
-import com.lufilt.common.time.LufiltTime;
+import com.lufilt.messaging.time.LufiltTime;
 
 import java.time.Instant;
 import java.time.LocalDate;

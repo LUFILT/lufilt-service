@@ -23,7 +23,7 @@
 !/env.example
 !/db/
 !/scripts/
-!/lufilt-common/
+!/lufilt-messaging/
 !/lufilt-collector/
 !/lufilt-worker/
 !/lufilt-api/
