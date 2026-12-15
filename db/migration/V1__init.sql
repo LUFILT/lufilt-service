@@ -1,13 +1,13 @@
 -- LUFILT V1__init.sql · PostgreSQL 18 · 시스템 설계서 기준
--- 스키마 소유: collection(lufilt-collector) / discovery·signal·analysis(lufilt-worker)
---             query·account·admin·billing(lufilt-api)
+-- 스키마 소유: collection, discovery, signal, analysis(lufilt-pipeline)
+--             query, account, admin, billing(lufilt-api)
 -- FK 규칙: 다른 서비스가 소유한 데이터에는 FK를 걸지 않고 ID만 저장한다(서비스별 배포, 보관 기한 차이, DB 분리 대비).
 --   같은 서비스가 소유한 테이블 사이에는 스키마가 달라도 FK를 건다. 소유자가 같아야 하는 참조는 부모에 (ID, 소유자) UNIQUE를 두고
 --   (ID, 소유자) 복합 FK로 건다. 같은 서비스 안에서 FK 없이 두는 컬럼은 그 자리에 이유를 적는다(설계서 3.3 표와 같음).
--- 다른 서비스의 데이터는 그 서비스가 공개한 조회 뷰(이름 끝 _v1)로만 읽는다. 테이블 권한은 주지 않고 뷰 권한만 준다(파일 끝).
+-- 다른 서비스 스키마에는 권한을 주지 않는다(뷰 포함). 다른 서비스 데이터는 이벤트와 내부 API로만 받는다(설계서 아키텍처 상세 1.11).
 -- 이 파일은 객체를 소유한 마이그레이션 계정(lufilt_migrator)으로만 실행한다. 앱 계정에는 DDL 권한이 없다.
 -- 스키마는 업무 스키마 8개(아래)와 Spring Batch 메타 스키마 1개(batch). 업무 DDL 원본은 이 파일 하나다.
---   V2는 Spring Batch 제공 DDL에 batch 스키마 생성과 lufilt_worker 권한을 더한 것이다. 이후 변경은 V3부터
+--   V2는 Spring Batch 제공 DDL에 batch 스키마 생성과 lufilt_pipeline 권한을 더한 것이다. 첫 운영 배포 뒤의 변경은 V3부터
 -- 새로 만드는 행 ID(대리 키)는 uuid이고 기본값은 PostgreSQL 18 내장 uuidv7()(시간순)이다. 순번(IDENTITY)은 쓰지 않는다.
 --   외부 ID·시각·코드가 키인 표는 그 값을 기본 키로 쓴다(예: source_item (platform, external_id), tracked_channel (channel_id)).
 --   일 파티션 테이블(video_stat, round_metric, round_topic_input, assessment)은 파티션 키로 시작하는 복합 기본 키를 쓴다.
@@ -72,11 +72,11 @@ BEGIN
 END $$;
 
 SELECT public.lufilt_create_messaging_tables(s)
-  FROM unnest(ARRAY['collection', 'analysis', 'account']) AS s;
+  FROM unnest(ARRAY['analysis', 'account']) AS s;
 DROP FUNCTION public.lufilt_create_messaging_tables(text);
 
 -- =====================================================================
--- collection (lufilt-collector): 회차·수집 기록·추적 채널·WebSub
+-- collection (lufilt-pipeline): 회차, 수집 기록, 추적 채널, WebSub
 -- =====================================================================
 CREATE TABLE collection.round_run (
   round_at   timestamptz PRIMARY KEY,            -- 회차 시작 (KST 00·15·30·45분)
@@ -178,7 +178,7 @@ CREATE INDEX ix_raw_payload_open ON collection.raw_payload (collected_at) WHERE 
 
 -- 추적 채널(최근 7일 인기 차트 진입 순, 카테고리별 상한)과 WebSub 구독 상태
 -- 추적 채널이 7일 사이 10% 넘게 바뀌면 판정은 추적 채널에서 온 근거 중 두 구간 내내 추적한 채널(selected_at이 이전 구간 시작보다
---   이르고, dropped_at이 없거나 회차 뒤인 채널) 것만 세서 G를 계산한다(판정 알고리즘 탭 9). lufilt-worker는 tracked_channel_v1로 읽는다
+--   이르고, dropped_at이 없거나 회차 뒤인 채널) 것만 세서 G를 계산한다(판정 알고리즘 탭 9)
 CREATE TABLE collection.tracked_channel (
   channel_id         varchar(100) PRIMARY KEY,
   category_id        varchar(8),
@@ -210,13 +210,13 @@ CREATE INDEX ix_websub_pending ON collection.websub_inbox (notified_at) WHERE fe
 -- 7일 안에 다시 조회해도 타이머는 그대로이고, 7일이 지난 뒤 조회하면 새 자리를 쓴다.
 -- 하루 1회 recently_searched_hashtags와 대조해 Meta 쪽에만 있는 해시태그는 지금부터 7일로 본다.
 -- 자리를 새로 여는 갱신은 Instagram 수집 작업(ShedLock으로 한 번에 하나)만 한다.
--- 판정은 그 주제의 해시태그(topic_id)를 추적 중일 때만 Instagram을 점수에 넣는다(판정 알고리즘 탭 5). lufilt-worker는 ig_hashtag_v1로 읽는다
+-- 판정은 그 주제의 해시태그(topic_id)를 추적 중일 때만 Instagram을 점수에 넣는다(판정 알고리즘 탭 5)
 CREATE TABLE collection.ig_hashtag (
   hashtag           varchar(100) PRIMARY KEY,    -- # 없이 소문자
   hashtag_id        varchar(40),                 -- ig_hashtag_search 결과
   kind              varchar(8)   NOT NULL,       -- FIXED(20), EXPLORE(6), SPARE(4)
   active            boolean      NOT NULL DEFAULT true,
-  topic_id          uuid,                        -- EXPLORE 태그가 추적하는 주제. lufilt-worker 소유라 FK 없음(병합된 주제면 판정이 merged_into를 따라감)
+  topic_id          uuid,                        -- EXPLORE 태그가 추적하는 주제. FK는 discovery 절 끝에서 건다(병합된 주제면 판정이 merged_into를 따라감)
   window_started_at timestamptz,                 -- NULL이면 아직 자리를 쓰지 않음
   last_queried_at   timestamptz,
   CONSTRAINT ck_ig_hashtag_kind CHECK (kind IN ('FIXED', 'EXPLORE', 'SPARE')),
@@ -224,7 +224,7 @@ CREATE TABLE collection.ig_hashtag (
 );
 
 -- =====================================================================
--- discovery (lufilt-worker): 수집 항목·주제·별칭·사전·근거
+-- discovery (lufilt-pipeline): 수집 항목, 주제, 별칭, 사전, 근거
 -- =====================================================================
 -- 재시도 토픽, S3 재발행, 다른 토픽 사이에서는 순서가 보장되지 않으므로 수집 시각(last_seen_at)을 버전으로 비교한다.
 -- 더 늦게 수집한 이벤트면 내용이 같아도 UPDATE해 버전을 올린다. 그래야 늦게 도착한 이전 이벤트가 최신 값을 덮지 못한다
@@ -303,7 +303,7 @@ CREATE TABLE discovery.topic_alias (
   CONSTRAINT ck_alias_source CHECK (source IN ('RULE', 'DICT', 'MANUAL'))
 );
 CREATE INDEX ix_alias_topic ON discovery.topic_alias (topic_id);
--- 유사 검색은 DB가 아니라 워커 메모리의 글자 2-gram 색인으로 한다 (DB 로케일·확장에 기대지 않음, 사전 version이 바뀌면 다시 읽음)
+-- 유사 검색은 DB가 아니라 pipeline 메모리의 글자 2-gram 색인으로 한다 (DB 로케일·확장에 기대지 않음, 사전 version이 바뀌면 다시 읽음)
 
 -- 별칭 검수 큐: 정확히 맞는 별칭이 없고 유사도가 기준 이상인 후보
 CREATE TABLE discovery.alias_candidate (
@@ -311,7 +311,7 @@ CREATE TABLE discovery.alias_candidate (
   normalized_key     varchar(100) NOT NULL UNIQUE,
   alias_text         varchar(100) NOT NULL,
   suggested_topic_id uuid   REFERENCES discovery.topic (topic_id),
-  similarity         real,                       -- 글자 2-gram 유사도 (워커가 계산)
+  similarity         real,                       -- 글자 2-gram 유사도 (pipeline이 계산)
   seen_count         integer      NOT NULL DEFAULT 1,
   status             varchar(10)  NOT NULL DEFAULT 'PENDING',  -- PENDING, APPROVED, REJECTED
   created_at         timestamptz  NOT NULL DEFAULT now(),
@@ -368,7 +368,7 @@ CREATE INDEX ix_evidence_window ON discovery.evidence (published_at)
 CREATE INDEX ix_evidence_topic ON discovery.evidence (topic_id, published_at DESC);
 CREATE INDEX ix_evidence_item ON discovery.evidence (platform, external_id);
 
--- 신규 주제 후보의 근거: 기존 주제·별칭에 맞지 않은 명사구를 정규화 키로 저장한다(워커 메모리에만 두지 않음)
+-- 신규 주제 후보의 근거: 기존 주제·별칭에 맞지 않은 명사구를 정규화 키로 저장한다(pipeline 메모리에만 두지 않음)
 -- 후보 조건(24시간 안 YouTube 콘텐츠 3개, 독립 채널 2개)은 이 표를 키로 세므로 재시작이나 파티션 분배와 관계없이 같다
 -- 조건을 넘으면 한 트랜잭션에서 pg_advisory_xact_lock(hashtext(키)) → 주제·별칭 생성(ON CONFLICT DO NOTHING)
 --   → 이 키의 행을 evidence로 옮기고 삭제한다. 승격 뒤 늦게 들어온 같은 키의 행은 1분 주기 정리 잡이 evidence로 옮긴다
@@ -393,8 +393,12 @@ CREATE TABLE discovery.candidate_evidence (
 CREATE INDEX ix_cand_evidence_item ON discovery.candidate_evidence (platform, external_id);   -- FK, 광고 표시 갱신
 CREATE INDEX ix_cand_evidence_collected ON discovery.candidate_evidence (collected_at);      -- 48시간 정리
 
+-- Instagram 해시태그가 추적하는 주제. collection.ig_hashtag가 discovery.topic보다 먼저 만들어져 여기서 건다. 표가 작아 인덱스는 두지 않는다
+ALTER TABLE collection.ig_hashtag
+  ADD CONSTRAINT fk_ig_hashtag_topic FOREIGN KEY (topic_id) REFERENCES discovery.topic (topic_id);
+
 -- =====================================================================
--- signal (lufilt-worker): 회차 영상 통계·수집량·검색 지수
+-- signal (lufilt-pipeline): 회차 영상 통계, 수집량, 검색 지수
 -- =====================================================================
 -- 인기 차트(15분)·영상 통계(30분) 표본 이력. 급상승 계산(최근 3시간)에만 쓰므로 일 파티션 2일만 두고 DROP.
 -- 임시 테이블에 COPY한 뒤 INSERT ... ON CONFLICT DO NOTHING으로 넣는다
@@ -438,14 +442,14 @@ CREATE TABLE signal.search_index (
 CREATE INDEX ix_search_index_expires ON signal.search_index (expires_at);
 
 -- =====================================================================
--- analysis (lufilt-worker): 회차 판정·급상승·전망·평가
+-- analysis (lufilt-pipeline): 회차 판정, 급상승, 전망, 평가
 -- =====================================================================
 -- 회차 판정 기록. InputValidationStep이 입력(next_offset ≥ end_offset, 토픽 ID 일치)을 확인한 뒤 RUNNING으로 시작한다
 -- 실패율 = failed_events ÷ input_events. 1%를 넘거나 커버리지가 부족하면 상태 변화를 보류한다(점수는 계산)
 -- 같은 회차는 같은 JobInstance다(식별 파라미터는 roundAt 하나). 재시작하면 input_versions의 버전으로 다시 계산한다
 -- 30일 보관(이전 구간 회차의 커버리지 확인, 운영 기록)
 CREATE TABLE analysis.round_result (
-  round_at         timestamptz PRIMARY KEY,
+  round_at         timestamptz PRIMARY KEY,      -- round_run FK 없음: 합성 데이터 모드는 수집 이벤트를 직접 만들어 round_run 없이 판정할 수 있다(판정 알고리즘 14)
   status           varchar(10) NOT NULL,         -- RUNNING, SUCCEEDED, SKIPPED, FAILED
   input_events     integer,                      -- 회차 입력 건수 (round_offset 참고)
   failed_events    integer,                      -- 입력 오프셋 범위에서 재시도 대기(RETRYING)와 최종 실패(DEAD)인 건수
@@ -538,7 +542,7 @@ CREATE TABLE analysis.round_metric (
 --   판정할 주제 = 이번 회차 round_metric 행이 있거나, 급상승 값이 있거나, 직전 판정 회차에 assessment 행이 있는 주제
 -- 영상 통계, 근거, 주제, 전망, 이전 회차 결과에서 읽어야 하는 값을 여기에 모은다. AssessmentStep은 round_metric과 이 표만 읽으므로
 --   판정 중 늦은 표본, 병합, 광고 표시 변경, 앞 회차 완료가 있어도 재시작 결과가 같다. 일 파티션, 2일 보관
--- 카드는 판정으로 바뀌는 값이 아니라서 여기에만 둔다(assessment에 다시 쓰지 않음). 목록 뷰(round_topic_v1)가 합쳐 읽는다
+-- 카드는 판정으로 바뀌는 값이 아니라서 여기에만 둔다(assessment에 다시 쓰지 않음). pipeline 내부 API가 목록을 합쳐 내준다
 CREATE TABLE analysis.round_topic_input (
   round_at    timestamptz NOT NULL,
   topic_id    uuid        NOT NULL,              -- FK 없음(일 파티션, round_metric 설명)
@@ -690,9 +694,9 @@ CREATE TABLE analysis.forecast_eval (
 CREATE INDEX ix_forecast_eval_expires ON analysis.forecast_eval (expires_at);
 
 -- =====================================================================
--- query (lufilt-api): 회차 공개 포인터와 분야 표. 목록은 analysis.assessment를 바로 읽는다(같은 데이터를 두 번 쓰지 않음)
---   트렌드 목록은 새 테이블 없이 round_topic_v1을 Pod 메모리에서 정렬·필터한다. 더 오래된 회차의 커서는 그 회차를 한 번 읽어
---   로컬 캐시에 둔다(기본 키 (round_at, topic_id) 앞부분 범위라 인덱스를 따로 두지 않음)
+-- query (lufilt-api): 회차 공개 포인터와 분야 표. 목록은 pipeline 내부 API로 받는다(같은 데이터를 두 번 쓰지 않음)
+--   트렌드 목록은 새 테이블 없이 받은 회차를 Pod 메모리에서 정렬, 필터한다. 더 오래된 회차의 커서는 그 회차를 한 번 받아
+--   로컬 캐시에 둔다
 -- =====================================================================
 -- 항상 1행(id는 늘 true). 초기값이 2000-01-01이라 current_round_at에 NULL이 없다
 -- 공개 = 이 행의 회차를 더 늦은 회차로 바꾸는 UPDATE
@@ -700,7 +704,7 @@ CREATE INDEX ix_forecast_eval_expires ON analysis.forecast_eval (expires_at);
 --    WHERE id = true AND current_round_at < :roundAt
 --   0행이면 이미 반영됐거나 더 오래된 회차라 롤백하고 정상 종료한다(재시도·DLQ로 보내지 않음)
 -- 이 행 잠금으로 반영 트랜잭션이 회차 순서대로 커밋되므로 알림 커서(round_at, round_seq)가 커밋 순서와 같다
--- 같은 트랜잭션의 pg_notify('lufilt_round', 회차)로 모든 Pod가 새 회차를 메모리에 올리고 알림을 보낸다
+-- 같은 트랜잭션의 pg_notify('lufilt_round', 회차)로 모든 api Pod가 새 회차를 pipeline 내부 API로 받아 메모리에 올리고 알림을 보낸다
 CREATE TABLE query.publish_state (
   id               boolean     PRIMARY KEY DEFAULT true,
   current_round_at timestamptz NOT NULL,
@@ -711,7 +715,7 @@ INSERT INTO query.publish_state (current_round_at, published_at)
 VALUES (TIMESTAMPTZ '2000-01-01 00:00:00+09', now());
 
 CREATE TABLE query.round_publication (
-  round_at     timestamptz PRIMARY KEY,          -- lufilt-worker의 회차 결과(round_result)와 같은 값. 다른 서비스라 FK 없음
+  round_at     timestamptz PRIMARY KEY,          -- lufilt-pipeline의 회차 결과(round_result)와 같은 값. 다른 서비스라 FK 없음
   published_at timestamptz NOT NULL,
   topic_count  integer     NOT NULL,
   delay_ms     integer     NOT NULL              -- 회차 시작부터 공개까지
@@ -719,7 +723,7 @@ CREATE TABLE query.round_publication (
 
 -- 분야 이름과 표시 순서: 목록 화면의 '분야 바로가기', 메인의 '분야별 트렌드 브리핑', 목록 행과 상세의 분야 이름이 이 표를 읽는다(GET /categories)
 -- category_id는 analysis.assessment.category_id와 같은 값(YouTube 카테고리 ID, 근거가 없으면 OTHER)
---   lufilt-worker 소유 값이라 FK 없음. 이 표에 없는 ID가 오면 화면은 '기타'로 보이고 바로가기에는 넣지 않는다
+--   lufilt-pipeline 소유 값이라 FK 없음. 이 표에 없는 ID가 오면 화면은 '기타'로 보이고 바로가기에는 넣지 않는다
 -- 이름·순서·표시 여부는 Flyway로만 바꾼다(앱 계정은 읽기만, 파일 끝 REVOKE). Pod는 시작할 때 읽어 메모리에 둔다
 CREATE TABLE query.category (
   category_id   varchar(8)  PRIMARY KEY,          -- YouTube 카테고리 ID 또는 OTHER
@@ -854,7 +858,7 @@ CREATE INDEX ix_refresh_user ON account.refresh_token (user_id) WHERE revoked_at
 CREATE TABLE account.watchlist_item (
   item_id    uuid   PRIMARY KEY DEFAULT uuidv7(),
   user_id    uuid        NOT NULL REFERENCES account.app_user (user_id),
-  topic_id   uuid        NOT NULL,                -- lufilt-worker 소유 주제라 FK 없음(병합하면 topic-merged 이벤트로 옮김)
+  topic_id   uuid        NOT NULL,                -- lufilt-pipeline 소유 주제라 FK 없음(병합하면 topic-merged 이벤트로 옮김)
   alert_mode varchar(8)  NOT NULL DEFAULT 'INSTANT',
   created_at timestamptz NOT NULL DEFAULT now(),
   removed_at timestamptz,                         -- 해제해도 행과 이력은 남긴다
@@ -898,7 +902,7 @@ CREATE TABLE account.notification (
   notification_id uuid   PRIMARY KEY DEFAULT uuidv7(),   -- 외부 식별자(클라이언트 중복 제거)
   user_id         uuid        NOT NULL REFERENCES account.app_user (user_id),
   kind            varchar(30) NOT NULL,          -- TOPIC_STATE_CHANGED, TOPIC_SURGE
-  topic_id        uuid        NOT NULL,          -- lufilt-worker 소유 주제와 회차라 FK 없음
+  topic_id        uuid        NOT NULL,          -- lufilt-pipeline 소유 주제와 회차라 FK 없음
   round_at        timestamptz NOT NULL,
   round_seq       integer     NOT NULL,          -- 회차 안 순번(row_number)
   payload         jsonb       NOT NULL,
@@ -935,7 +939,7 @@ CREATE INDEX ix_mail_updated ON account.mail_delivery (updated_at);   -- 30일 �
 CREATE TABLE account.project (
   project_id   uuid         PRIMARY KEY DEFAULT uuidv7(),
   workspace_id uuid         NOT NULL REFERENCES account.workspace (workspace_id),
-  topic_id     uuid         NOT NULL,            -- lufilt-worker 소유 주제라 FK 없음
+  topic_id     uuid         NOT NULL,            -- lufilt-pipeline 소유 주제라 FK 없음
   format       varchar(12)  NOT NULL,
   title        varchar(100) NOT NULL,
   status       varchar(12)  NOT NULL DEFAULT 'IN_PROGRESS',   -- IN_PROGRESS, REVIEW, DONE
@@ -1010,10 +1014,11 @@ CREATE TABLE admin.operator (
   CONSTRAINT ck_operator_role CHECK (role IN ('REVIEWER', 'ADMIN'))
 );
 
--- 정책 플래그: 바꾸는 트랜잭션에서 pg_notify('lufilt_policy')로 모든 Pod에 알린다
+-- 정책 플래그: 바꾸는 트랜잭션에서 pg_notify('lufilt_policy')로 모든 api Pod에 알리고, command-issued를 outbox로 발행한다
 --   받은 Pod는 플래그를 다시 읽고 회차 메모리 스냅샷을 다시 만들며 Caffeine·Redis 조회 캐시를 비운다
 --   공개 API는 CDN에 캐시하지 않으므로(CloudFront는 정적 파일만) 지울 외부 캐시가 없다
--- lufilt-worker(정제, 광고 판별, 점수·전망 계산, 보관 기한 정리)와 lufilt-collector(Instagram 수집)는 policy_flag_v1 뷰로 읽는다
+-- lufilt-pipeline(정제, 광고 판별, 점수와 전망 계산, 보관 기한 정리, Instagram 수집)은 시작할 때 api 내부 API로 받고 이후 command-issued로 받는다.
+--   받기 전에는 플래그를 쓰는 작업을 멈춘다(설계서 판정 알고리즘 13)
 -- 정책 버전(AI 요청 해시와 생성 입력에 넣는 값) = 플래그 전체의 max(updated_at)
 -- 초기값은 모두 false(정책 확인 전). 개발 환경은 개발용 Flyway 스크립트로 켠다
 CREATE TABLE admin.policy_flag (
@@ -1034,18 +1039,18 @@ INSERT INTO admin.policy_flag (flag_key, flag_value, updated_by) VALUES
 
 CREATE TABLE admin.admin_command (
   command_id     uuid        PRIMARY KEY DEFAULT uuidv7(),
-  target_service varchar(20) NOT NULL,           -- lufilt-worker, lufilt-collector
+  target_service varchar(20) NOT NULL,           -- lufilt-pipeline
   kind           varchar(30) NOT NULL,           -- REVIEW_ALIAS(검수 큐 승인·거절), EDIT_TOPIC(이름·설명·종류), MERGE_TOPIC, BLOCK_TOPIC,
-                                                 -- EDIT_DICTIONARY, REPLAY_DLQ(DEAD 실패 이벤트 재처리). 결과는 command-applied 이벤트로 받아 기록
+                                                 -- EDIT_DICTIONARY, REPLAY_DLQ(DEAD 실패 이벤트 재처리), SET_POLICY_FLAG(정책 플래그 변경 알림). 결과는 command-applied 이벤트로 받아 기록
   payload        jsonb       NOT NULL,
   status         varchar(10) NOT NULL DEFAULT 'PENDING',   -- PENDING, APPLIED, FAILED
   requested_by   uuid        NOT NULL REFERENCES account.app_user (user_id),
   created_at     timestamptz NOT NULL DEFAULT now(),
   applied_at     timestamptz,
   result         jsonb,
-  CONSTRAINT ck_command_target CHECK (target_service IN ('lufilt-worker', 'lufilt-collector')),
+  CONSTRAINT ck_command_target CHECK (target_service IN ('lufilt-pipeline')),
   CONSTRAINT ck_command_kind CHECK (kind IN ('REVIEW_ALIAS', 'EDIT_TOPIC', 'MERGE_TOPIC', 'BLOCK_TOPIC',
-                                             'EDIT_DICTIONARY', 'REPLAY_DLQ')),
+                                             'EDIT_DICTIONARY', 'REPLAY_DLQ', 'SET_POLICY_FLAG')),
   CONSTRAINT ck_command_status CHECK (status IN ('PENDING', 'APPLIED', 'FAILED'))
 );
 CREATE INDEX ix_command_pending ON admin.admin_command (created_at) WHERE status = 'PENDING';
@@ -1200,7 +1205,7 @@ CREATE TABLE billing.llm_request (
   request_id       uuid        PRIMARY KEY DEFAULT uuidv7(),
   account_id       uuid        NOT NULL REFERENCES billing.credit_wallet (account_id),
   project_id       uuid,                         -- 같은 워크스페이스의 프로젝트만(복합 FK). 프로젝트를 지우면 NULL
-  topic_id         uuid,                         -- lufilt-worker 소유 주제라 FK 없음(ID만 저장)
+  topic_id         uuid,                         -- lufilt-pipeline 소유 주제라 FK 없음(ID만 저장)
   feature_code     varchar(30) NOT NULL,
   prompt_version   varchar(30) NOT NULL,         -- 프롬프트 템플릿 버전 (평가셋 점수와 원가를 비교하는 단위)
   parent_request_id uuid,                        -- SCRIPT: 전략 후보를 만든 요청(같은 소유자의 CONTENT_IDEA만, 복합 FK)
@@ -1515,7 +1520,7 @@ CREATE TABLE billing.usage_daily (                -- 이용 내역 화면용 일
 );
 
 -- =====================================================================
--- 일 파티션 관리: 워커는 이 함수만 실행한다 (SECURITY DEFINER, 대상 테이블 고정)
+-- 일 파티션 관리: lufilt-pipeline은 이 함수만 실행한다 (SECURITY DEFINER, 대상 테이블 고정)
 -- 파티션을 만들고 지울 때는 부모 테이블에 ACCESS EXCLUSIVE 잠금이 필요하다. 5초 안에 못 잡으면 이번 실행은 실패로 끝내
 --   다른 쿼리를 오래 막지 않고, 다음 날 다시 한다(7일 앞까지 만들어 두므로 여유가 있다)
 -- =====================================================================
@@ -1584,92 +1589,20 @@ BEGIN
   RETURN dropped;
 END $$;
 
--- 첫 배포 시 어제부터 9일치 파티션을 만든다. 이후 매일 04:10 lufilt-worker 잡이 7일 앞까지 만들고, 보관 기한(2일)이 지난 파티션을 지운다
+-- 첫 배포 시 어제부터 9일치 파티션을 만든다. 이후 매일 04:10 lufilt-pipeline 잡이 7일 앞까지 만들고, 보관 기한(2일)이 지난 파티션을 지운다
 SELECT public.lufilt_ensure_daily_partitions(t, (now() AT TIME ZONE 'Asia/Seoul')::date - 1, 9)
   FROM unnest(ARRAY['signal.video_stat', 'analysis.round_metric', 'analysis.round_topic_input',
                     'analysis.assessment']::regclass[]) AS t;
 
 -- =====================================================================
--- 교차 스키마 조회 뷰: 다른 서비스가 읽어도 되는 컬럼만 공개한다(이름 끝 _v1 = 계약 버전)
--- 컬럼을 바꿀 때는 _v2를 만들고 읽는 쪽이 옮긴 뒤 _v1을 지운다(expand → contract). 서비스를 나눌 때는 이 뷰를 API로 바꾼다
--- =====================================================================
--- lufilt-api가 읽는 뷰
-CREATE VIEW analysis.round_topic_v1 AS                  -- 판정 결과와 카드(입력을 고정할 때 만든 값)
-SELECT a.round_at, a.topic_id, a.category_id, a.state, a.score, a.score_delta, a.score_platforms, a.forecast_score, a.nature,
-       a.ad_ratio, a.unknown_ratio, a.n_1d, a.n_1d_prev, a.n_7d, a.n_7d_prev, a.channels_7d, a.is_new, a.first_seen_at,
-       a.surge_score, a.surge_ratio, a.is_surge, a.platform_states, a.reasons, i.card, a.rule_version
-  FROM analysis.assessment a
-  JOIN analysis.round_topic_input i ON i.round_at = a.round_at AND i.topic_id = a.topic_id;
-CREATE VIEW analysis.round_result_v1 AS
-SELECT round_at, status, coverage, transitions_held, finished_at FROM analysis.round_result;
-CREATE VIEW analysis.state_change_v1 AS
-SELECT topic_id, round_at, from_state, to_state FROM analysis.state_change;
-CREATE VIEW analysis.topic_daily_v1 AS
-SELECT day, topic_id, platform, n_count, a_count, u_count, channel_count FROM analysis.topic_daily;
-CREATE VIEW analysis.forecast_v1 AS
-SELECT topic_id, as_of_date, horizon, model_version, score, up_probability, rank_at_issue, platforms, issued_at
-  FROM analysis.forecast;
-CREATE VIEW analysis.forecast_result_v1 AS                -- 정정된 경우 가장 최근 판정만
-SELECT DISTINCT ON (topic_id, as_of_date, horizon, model_version)
-       topic_id, as_of_date, horizon, model_version, target_date, outcome, evaluated_at
-  FROM analysis.forecast_result
- ORDER BY topic_id, as_of_date, horizon, model_version, evaluated_at DESC;
-CREATE VIEW analysis.forecast_eval_v1 AS
-SELECT as_of_date, model_version, split, issued_count, missing_count, top_k, top_k_evaluated,
-       precision_at_20, pr_auc, brier, evaluated_at
-  FROM analysis.forecast_eval;
-CREATE VIEW analysis.round_metric_v1 AS                 -- 상세 화면의 플랫폼별 수치
-SELECT round_at, topic_id, platform, n_1d, a_1d, u_1d, n_1d_prev, n_7d, a_7d, u_7d, n_7d_prev, channels_7d
-  FROM analysis.round_metric;
-CREATE VIEW analysis.failed_event_v1 AS                  -- 운영 화면의 실패 이벤트 목록(원문 제외). 재처리 키는 (topic, partition_no, topic_uuid, kafka_offset)
-SELECT topic, partition_no, topic_uuid, kafka_offset, event_key, collected_at, status, attempts, next_attempt_at, last_error, failed_at
-  FROM analysis.failed_event;
-CREATE VIEW discovery.topic_v1 AS
-SELECT topic_id, canonical_name, description, entity_type, category_id, status, merged_into, first_seen_at, first_published_at
-  FROM discovery.topic;
-CREATE VIEW discovery.topic_alias_v1 AS
-SELECT topic_id, alias_text, normalized_key FROM discovery.topic_alias;
-CREATE VIEW discovery.evidence_v1 AS
-SELECT e.topic_id, e.platform, e.external_id, e.channel_id, e.published_at, e.ad_label, e.is_backfill, e.collected_at,
-       s.url, s.title, s.channel_title, s.media_type, s.like_count, s.comment_count, s.availability
-  FROM discovery.evidence e
-  JOIN discovery.source_item s ON s.platform = e.platform AND s.external_id = e.external_id;
-CREATE VIEW discovery.item_v1 AS                          -- 참고 영상 제목 표시(보관 기한이 지나면 행이 없음)
-SELECT platform, external_id, channel_id, channel_title, url, title, published_at, ad_label, availability FROM discovery.source_item;
-CREATE VIEW discovery.alias_candidate_v1 AS              -- 운영 화면의 검수 큐
-SELECT candidate_id, normalized_key, alias_text, suggested_topic_id, similarity, seen_count, status, created_at, reviewed_at
-  FROM discovery.alias_candidate;
-CREATE VIEW discovery.dict_entry_v1 AS                   -- 운영 화면의 사전: 용어마다 가장 최근 행(끈 항목은 active false)
-SELECT DISTINCT ON (kind, term) entry_id, kind, term, version, active, created_at
-  FROM discovery.dict_entry
- ORDER BY kind, term, version DESC;
-CREATE VIEW signal.search_index_v1 AS
-SELECT topic_id, bucket_date, request_id, ratio FROM signal.search_index;
--- lufilt-collector가 읽는 뷰: 통계·재생 확인 대상 영상, NAVER 검색어로 쓸 주제 이름(topic_v1)
-CREATE VIEW discovery.item_target_v1 AS
-SELECT platform, external_id, published_at, availability, last_checked_at, miss_count FROM discovery.source_item;
--- lufilt-worker가 읽는 뷰: 회차 마감 기록, 추적 채널(판정 알고리즘 탭 9), 해시태그가 추적하는 주제(탭 5)
-CREATE VIEW collection.round_run_v1 AS
-SELECT round_at, cutoff_at, status, closed_at, coverage FROM collection.round_run;
-CREATE VIEW collection.round_offset_v1 AS
-SELECT round_at, topic, partition_no, topic_uuid, end_offset FROM collection.round_offset;
-CREATE VIEW collection.tracked_channel_v1 AS
-SELECT channel_id, category_id, status, selected_at, dropped_at FROM collection.tracked_channel;
-CREATE VIEW collection.ig_hashtag_v1 AS
-SELECT hashtag, kind, active, topic_id, window_started_at FROM collection.ig_hashtag;
--- lufilt-worker와 lufilt-collector가 읽는 뷰: 정책 플래그(바꾼 운영자는 빼고 공개)
-CREATE VIEW admin.policy_flag_v1 AS
-SELECT flag_key, flag_value, updated_at FROM admin.policy_flag;
-
--- =====================================================================
--- 서비스 역할과 권한: 자기 스키마는 읽기·쓰기, 다른 서비스의 데이터는 _v1 뷰만 읽기
+-- 서비스 역할과 권한: 자기 스키마만 읽기, 쓰기. 다른 서비스 스키마에는 권한이 없다
 -- 로그인 계정은 인프라에서 만들고 이 역할을 부여한다. 마이그레이션 계정(lufilt_migrator)과 분리한다
 -- =====================================================================
 DO $$
 DECLARE
   r text;
 BEGIN
-  FOREACH r IN ARRAY ARRAY['lufilt_collector', 'lufilt_worker', 'lufilt_api'] LOOP
+  FOREACH r IN ARRAY ARRAY['lufilt_pipeline', 'lufilt_api'] LOOP
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN
       EXECUTE format('CREATE ROLE %I NOLOGIN', r);
     END IF;
@@ -1681,10 +1614,10 @@ DECLARE
   g record;
 BEGIN
   FOR g IN SELECT * FROM (VALUES
-      ('collection', 'lufilt_collector', 'rw'),
-      ('discovery',  'lufilt_worker',    'rw'),
-      ('signal',     'lufilt_worker',    'rw'),
-      ('analysis',   'lufilt_worker',    'rw'),
+      ('collection', 'lufilt_pipeline',  'rw'),
+      ('discovery',  'lufilt_pipeline',  'rw'),
+      ('signal',     'lufilt_pipeline',  'rw'),
+      ('analysis',   'lufilt_pipeline',  'rw'),
       ('query',      'lufilt_api',       'rw'),
       ('account',    'lufilt_api',       'rw'),
       ('admin',      'lufilt_api',       'rw'),
@@ -1700,20 +1633,6 @@ BEGIN
     END IF;
   END LOOP;
 END $$;
-
--- 다른 서비스가 읽는 조회 뷰만 권한을 준다(테이블 권한 없음)
-GRANT USAGE ON SCHEMA analysis, discovery, signal TO lufilt_api;
-GRANT SELECT ON analysis.round_topic_v1, analysis.round_metric_v1, analysis.round_result_v1, analysis.state_change_v1,
-                analysis.topic_daily_v1, analysis.forecast_v1, analysis.forecast_result_v1, analysis.forecast_eval_v1,
-                analysis.failed_event_v1, discovery.topic_v1, discovery.topic_alias_v1, discovery.evidence_v1, discovery.item_v1,
-                discovery.alias_candidate_v1, discovery.dict_entry_v1, signal.search_index_v1 TO lufilt_api;
-GRANT USAGE ON SCHEMA discovery TO lufilt_collector;
-GRANT SELECT ON discovery.item_target_v1, discovery.topic_v1 TO lufilt_collector;
-GRANT USAGE ON SCHEMA collection TO lufilt_worker;
-GRANT SELECT ON collection.round_run_v1, collection.round_offset_v1, collection.tracked_channel_v1, collection.ig_hashtag_v1
-  TO lufilt_worker;
-GRANT USAGE ON SCHEMA admin TO lufilt_worker, lufilt_collector;
-GRANT SELECT ON admin.policy_flag_v1 TO lufilt_worker, lufilt_collector;
 
 -- 추가 전용·불변 테이블
 REVOKE UPDATE, DELETE ON billing.credit_ledger FROM lufilt_api;
@@ -1734,11 +1653,11 @@ GRANT UPDATE (status, charged_credits, completed_count, lease_token, lease_until
   ON billing.llm_request TO lufilt_api;
 GRANT UPDATE (captured_amount, status, settled_at) ON billing.credit_hold TO lufilt_api;
 REVOKE UPDATE, DELETE ON admin.audit_log FROM lufilt_api;
-REVOKE UPDATE ON analysis.forecast, analysis.forecast_result, analysis.state_change FROM lufilt_worker;
-REVOKE UPDATE, DELETE ON discovery.dict_entry FROM lufilt_worker;   -- 사전은 버전마다 행을 추가만 한다
+REVOKE UPDATE ON analysis.forecast, analysis.forecast_result, analysis.state_change FROM lufilt_pipeline;
+REVOKE UPDATE, DELETE ON discovery.dict_entry FROM lufilt_pipeline;   -- 사전은 버전마다 행을 추가만 한다
 
--- 파티션 관리 함수는 워커만 실행한다
+-- 파티션 관리 함수는 lufilt-pipeline만 실행한다
 REVOKE EXECUTE ON FUNCTION public.lufilt_ensure_daily_partitions(regclass, date, integer) FROM PUBLIC;
 REVOKE EXECUTE ON FUNCTION public.lufilt_drop_daily_partitions(regclass, date) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.lufilt_ensure_daily_partitions(regclass, date, integer) TO lufilt_worker;
-GRANT EXECUTE ON FUNCTION public.lufilt_drop_daily_partitions(regclass, date) TO lufilt_worker;
+GRANT EXECUTE ON FUNCTION public.lufilt_ensure_daily_partitions(regclass, date, integer) TO lufilt_pipeline;
+GRANT EXECUTE ON FUNCTION public.lufilt_drop_daily_partitions(regclass, date) TO lufilt_pipeline;

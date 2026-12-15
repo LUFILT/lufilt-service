@@ -23,9 +23,8 @@
 !/env.example
 !/db/
 !/scripts/
-!/lufilt-common/
-!/lufilt-collector/
-!/lufilt-worker/
+!/lufilt-messaging/
+!/lufilt-pipeline/
 !/lufilt-api/
 !/web/
 !/Dockerfile

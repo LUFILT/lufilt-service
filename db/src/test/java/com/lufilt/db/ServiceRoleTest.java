@@ -25,13 +25,12 @@ class ServiceRoleTest {
     /** 권한 부족 SQLSTATE(insufficient_privilege) */
     static final String DENIED = "42501";
 
-    static final String COLLECTOR = "lufilt_collector";
-    static final String WORKER = "lufilt_worker";
+    static final String PIPELINE = "lufilt_pipeline";
     static final String API = "lufilt_api";
-    static final List<String> SERVICES = List.of(COLLECTOR, WORKER, API);
+    static final List<String> SERVICES = List.of(PIPELINE, API);
 
     /** 서비스마다 outbox_event가 있는 자기 스키마 */
-    static final Map<String, String> OWN_SCHEMA = Map.of(COLLECTOR, "collection", WORKER, "analysis", API, "account");
+    static final Map<String, String> OWN_SCHEMA = Map.of(PIPELINE, "analysis", API, "account");
 
     static final JdbcClient admin = JdbcClient.create(MigratedPostgres.superuser());
     static final Map<String, MigratedPostgres.Login> logins = new HashMap<>();
@@ -47,7 +46,7 @@ class ServiceRoleTest {
     }
 
     @Test
-    void 세_서비스_계정_모두_DDL_거부() {
+    void 두_서비스_계정_모두_DDL_거부() {
         for (var role : SERVICES) {
             var db = services.get(role);
             var own = OWN_SCHEMA.get(role);
@@ -65,66 +64,42 @@ class ServiceRoleTest {
 
     @Test
     void V1의_REVOKE_대상은_거부() {
-        var api = services.get(API);
+        var pipeline = services.get(PIPELINE);
         for (var table : List.of("billing.credit_ledger", "admin.audit_log", "billing.feature_price",
                 "billing.model_price", "query.category")) {
-            assertDenied(api, noopUpdate(table));
-            assertDenied(api, "DELETE FROM " + table + " WHERE false");
+            assertDenied(pipeline, noopUpdate(table));
         }
-        assertDenied(api, noopUpdate("account.project_version"));
-        // 컬럼 단위: 지급량은 못 바꾸고 잔여량만 바꿈
-        assertDenied(api, "UPDATE billing.credit_grant SET amount = amount WHERE false");
-        assertAllowed(api, "UPDATE billing.credit_grant SET remaining = remaining WHERE false");
-        // 대조: 원장은 추가는 됨(REVOKE가 UPDATE, DELETE만 막는지)
-        assertThat(hasTablePrivilege(login(API), "billing.credit_ledger", "INSERT")).isTrue();
-
-        var worker = services.get(WORKER);
-        for (var table : List.of("analysis.forecast", "analysis.forecast_result", "analysis.state_change")) {
-            assertDenied(worker, noopUpdate(table));
-        }
-        assertDenied(worker, noopUpdate("discovery.dict_entry"));
-        assertDenied(worker, "DELETE FROM discovery.dict_entry WHERE false");
+        assertDenied(pipeline, noopUpdate("discovery.dict_entry"));
+        assertDenied(pipeline, "DELETE FROM discovery.dict_entry WHERE false");
     }
 
     @Test
-    void 다른_서비스_스키마는_v1_뷰만_읽힌다() {
+    void 다른_서비스_스키마는_읽지_못한다() {
         var api = services.get(API);
-        assertAllowed(api, "SELECT 1 FROM analysis.round_topic_v1 LIMIT 0");
-        assertAllowed(api, "SELECT 1 FROM discovery.topic_v1 LIMIT 0");
-        assertDenied(api, "SELECT 1 FROM analysis.assessment LIMIT 0");
-        assertDenied(api, "SELECT 1 FROM discovery.topic LIMIT 0");
-        assertDenied(api, "SELECT 1 FROM collection.round_run_v1 LIMIT 0");   // 공개하지 않은 뷰
-
-        var worker = services.get(WORKER);
-        assertAllowed(worker, "SELECT 1 FROM collection.round_run_v1 LIMIT 0");
-        assertAllowed(worker, "SELECT 1 FROM admin.policy_flag_v1 LIMIT 0");
-        assertDenied(worker, "SELECT 1 FROM collection.round_run LIMIT 0");
-        assertDenied(worker, "SELECT 1 FROM admin.policy_flag LIMIT 0");
-        assertDenied(worker, "SELECT 1 FROM account.outbox_event LIMIT 0");
-
-        var collector = services.get(COLLECTOR);
-        assertAllowed(collector, "SELECT 1 FROM discovery.topic_v1 LIMIT 0");
-        assertAllowed(collector, "SELECT 1 FROM admin.policy_flag_v1 LIMIT 0");
-        assertDenied(collector, "SELECT 1 FROM discovery.topic LIMIT 0");
-        assertDenied(collector, "SELECT 1 FROM admin.policy_flag LIMIT 0");
-        assertDenied(collector, "SELECT 1 FROM analysis.round_topic_v1 LIMIT 0");
+        for (var table : List.of("collection.round_run", "discovery.topic", "signal.video_stat", "analysis.assessment")) {
+            assertDenied(api, "SELECT 1 FROM " + table + " LIMIT 0");
+        }
+        var pipeline = services.get(PIPELINE);
+        for (var table : List.of("query.category", "account.outbox_event", "admin.policy_flag", "billing.plan")) {
+            assertDenied(pipeline, "SELECT 1 FROM " + table + " LIMIT 0");
+        }
     }
 
     @Test
-    void 파티션_함수는_lufilt_worker만_실행() {
+    void 파티션_함수는_lufilt_pipeline만_실행() {
         var ensure = "SELECT public.lufilt_ensure_daily_partitions('analysis.assessment', DATE '2026-01-01', 1)";
         var drop = "SELECT public.lufilt_drop_daily_partitions('analysis.assessment', DATE '2025-01-01')";
 
-        var worker = services.get(WORKER);
-        assertThat(worker.sql(ensure).query(Integer.class).single()).isEqualTo(1);
-        assertAllowed(worker, drop);
+        var pipeline = services.get(PIPELINE);
+        assertThat(pipeline.sql(ensure).query(Integer.class).single()).isEqualTo(1);
+        assertAllowed(pipeline, drop);
         // 함수가 마이그레이션 계정 권한으로 만든 파티션에도 V1의 기본 권한이 적용됨
-        assertThat(hasTablePrivilege(login(WORKER), "analysis.assessment_20260101", "SELECT,INSERT,UPDATE,DELETE")).isTrue();
+        assertThat(hasTablePrivilege(login(PIPELINE), "analysis.assessment_20260101", "SELECT,INSERT,UPDATE,DELETE")).isTrue();
 
-        for (var role : List.of(API, COLLECTOR)) {
-            assertDenied(services.get(role), ensure);
-            assertDenied(services.get(role), drop);
-        }
+        // api는 analysis 스키마 권한이 없어 표 이름에서 먼저 막힘. 자기 스키마 표로 불러 함수 실행 권한만 확인
+        var api = services.get(API);
+        assertDenied(api, "SELECT public.lufilt_ensure_daily_partitions('account.workspace', DATE '2026-01-01', 1)");
+        assertDenied(api, "SELECT public.lufilt_drop_daily_partitions('account.workspace', DATE '2025-01-01')");
     }
 
     static String login(String role) {

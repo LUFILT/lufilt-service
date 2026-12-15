@@ -1,0 +1,23 @@
+# 메시징 공통 설정(Kafka, lufilt.messaging). 서비스 application.yml이 spring.config.import로 불러옴
+# 불러온 파일이 서비스 값을 덮어쓰므로 서비스마다 다를 수 있는 값은 여기에 두지 않음(DB, JPA, 종료, 스케줄러는 서비스 yml)
+spring:
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
+    admin:
+      fail-fast: true   # 브로커에 붙지 못하면 토픽 없이 뜨지 않고 실패(설계 arch-1.5)
+    producer:
+      acks: all
+      properties:
+        enable.idempotence: true
+    consumer:
+      group-id: ${spring.application.name}
+      auto-offset-reset: earliest   # 새 그룹도 앞서 발행된 이벤트를 놓치지 않음
+    listener:
+      ack-mode: record   # 업무 트랜잭션 커밋 뒤 레코드마다 오프셋 커밋
+
+lufilt:
+  messaging:
+    instance-name: ${HOSTNAME:${spring.application.name}}
+    consumer-group: ${spring.kafka.consumer.group-id}
+    outbox:
+      shutdown-timeout: ${spring.lifecycle.timeout-per-shutdown-phase}

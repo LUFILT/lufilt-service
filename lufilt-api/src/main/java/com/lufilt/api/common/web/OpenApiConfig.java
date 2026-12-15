@@ -1,6 +1,6 @@
 package com.lufilt.api.common.web;
 
-import com.lufilt.common.error.ErrorCode;
+import com.lufilt.api.common.error.ErrorCode;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
 import org.springframework.context.annotation.Bean;

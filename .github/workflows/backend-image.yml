@@ -25,7 +25,7 @@ permissions:
 
 env:
   REGISTRY: ghcr.io/lufilt
-  SERVICES: lufilt-api lufilt-worker lufilt-collector
+  SERVICES: lufilt-api lufilt-pipeline
   TRIVY_VERSION: "0.77.0"           # 최신 릴리스 확인 후 갱신
 
 jobs:
@@ -58,7 +58,7 @@ jobs:
 
       # 실행용 jar만 만듦(테스트는 돌지 않음)
       - name: Build jars
-        run: ./gradlew :lufilt-api:bootJar :lufilt-worker:bootJar :lufilt-collector:bootJar --no-daemon
+        run: ./gradlew :lufilt-api:bootJar :lufilt-pipeline:bootJar --no-daemon
 
       # 설치 파일이 릴리스 체크섬과 같은지 확인한 뒤 씀
       - name: Install Trivy
@@ -71,7 +71,7 @@ jobs:
           grep "  ${file}\$" trivy-checksums.txt | sha256sum --check
           tar -xzf "$file" trivy
 
-      # 세 서비스를 모두 만들고 검사한 뒤에만 푸시함.
+      # 두 서비스를 모두 만들고 검사한 뒤에만 푸시함.
       - name: Build images
         run: |
           for svc in $SERVICES; do

@@ -20,6 +20,8 @@ class MigrationTest {
             "batch_step_execution", "batch_step_execution_context", "batch_job_execution_context");
     static final List<String> BATCH_SEQUENCES = List.of(
             "batch_step_execution_seq", "batch_job_execution_seq", "batch_job_instance_seq");
+    static final List<String> PIPELINE_SCHEMAS = List.of("collection", "discovery", "signal", "analysis");
+    static final List<String> API_SCHEMAS = List.of("query", "account", "admin", "billing");
 
     final JdbcClient db = JdbcClient.create(MigratedPostgres.superuser());
 
@@ -46,18 +48,49 @@ class MigrationTest {
     }
 
     @Test
-    void lufilt_worker만_배치_메타_테이블을_읽고_쓴다() {
+    void lufilt_pipeline만_배치_메타_테이블을_읽고_쓴다() {
         assertThat(BATCH_TABLES).allSatisfy(t -> assertThat(
-                db.sql("SELECT has_table_privilege('lufilt_worker', ?::text, 'SELECT,INSERT,UPDATE,DELETE')")
+                db.sql("SELECT has_table_privilege('lufilt_pipeline', ?::text, 'SELECT,INSERT,UPDATE,DELETE')")
                         .param("batch." + t).query(Boolean.class).single())
                 .as(t).isTrue());
         assertThat(BATCH_SEQUENCES).allSatisfy(s -> assertThat(
-                db.sql("SELECT has_sequence_privilege('lufilt_worker', ?::text, 'USAGE')")
+                db.sql("SELECT has_sequence_privilege('lufilt_pipeline', ?::text, 'USAGE')")
                         .param("batch." + s).query(Boolean.class).single())
                 .as(s).isTrue());
-        assertThat(List.of("lufilt_api", "lufilt_collector")).allSatisfy(role -> assertThat(
-                db.sql("SELECT has_schema_privilege(?::name, 'batch', 'USAGE')")
-                        .param(role).query(Boolean.class).single())
-                .as(role).isFalse());
+        assertThat(hasSchemaUsage("lufilt_api", "batch")).isFalse();
+    }
+
+    @Test
+    void 서비스_역할은_자기_스키마만_쓴다() {
+        assertThat(PIPELINE_SCHEMAS).allSatisfy(s -> {
+            assertThat(hasSchemaUsage("lufilt_pipeline", s)).as("lufilt_pipeline, " + s).isTrue();
+            assertThat(hasSchemaUsage("lufilt_api", s)).as("lufilt_api, " + s).isFalse();
+        });
+        assertThat(API_SCHEMAS).allSatisfy(s -> {
+            assertThat(hasSchemaUsage("lufilt_api", s)).as("lufilt_api, " + s).isTrue();
+            assertThat(hasSchemaUsage("lufilt_pipeline", s)).as("lufilt_pipeline, " + s).isFalse();
+        });
+    }
+
+    @Test
+    void 서비스_간_조회_뷰는_없다() {
+        assertThat(db.sql("SELECT schemaname || '.' || viewname FROM pg_views WHERE viewname LIKE '%\\_v1'")
+                .query(String.class).list())
+                .isEmpty();
+    }
+
+    @Test
+    void 해시태그_주제는_FK로_건다() {
+        assertThat(db.sql("""
+                        SELECT confrelid::regclass::text FROM pg_constraint
+                        WHERE conrelid = 'collection.ig_hashtag'::regclass AND conname = 'fk_ig_hashtag_topic'
+                        """)
+                .query(String.class).list())
+                .containsExactly("discovery.topic");
+    }
+
+    private boolean hasSchemaUsage(String role, String schema) {
+        return db.sql("SELECT has_schema_privilege(?::name, ?::text, 'USAGE')")
+                .param(role).param(schema).query(Boolean.class).single();
     }
 }
