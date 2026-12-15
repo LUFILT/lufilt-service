@@ -151,16 +151,17 @@ class OutboxPublisherTest {
 
         var eventId = TX.execute(s -> writer.append(topic, "k", "test.created.v1", Instant.now(), Map.of()));
         await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> assertThat(row(eventId).get("claimed_by")).isEqualTo("pod-a"));
-        var claimedAt = Instant.now();
+        // 기한은 DB 시각으로 선점 시각 + 11초(느린 CI를 감안해 아래쪽은 넉넉히)
+        assertThat(secondsUntilLeaseEnds(eventId)).isBetween(8.0, 11.0);
 
         startPublisher(listener, realKafka(shortTimeout), "pod-b", Duration.ofMillis(300));
 
-        // 기한(11초) 안에는 pod-a 선점 유지
-        await().during(Duration.ofSeconds(5)).atMost(Duration.ofSeconds(6))
+        // 기한 안에는 pod-b가 여러 번 확인해도 pod-a 선점 유지
+        await().during(Duration.ofMillis(1500)).atMost(Duration.ofSeconds(3))
                 .untilAsserted(() -> assertThat(row(eventId).get("claimed_by")).isEqualTo("pod-a"));
-        // 기한이 지나면 pod-b가 가져가 발행
-        await().atMost(Duration.ofSeconds(15)).untilAsserted(() -> assertThat(row(eventId).get("published_at")).isNotNull());
-        assertThat(Duration.between(claimedAt, Instant.now())).isGreaterThanOrEqualTo(Duration.ofSeconds(9));
+        // 기한이 지날 때까지 기다리지 않고 DB의 기한을 지난 시각으로 옮기면 pod-b가 가져가 발행
+        expireLease(eventId);
+        await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> assertThat(row(eventId).get("published_at")).isNotNull());
         assertThat(consume(topic, 1)).hasSize(1);
     }
 
@@ -279,6 +280,18 @@ class OutboxPublisherTest {
     Map<String, Object> row(UUID eventId) {
         return JDBC.sql("SELECT claimed_by, published_at FROM account.outbox_event WHERE event_id = :id")
                 .param("id", eventId).query().singleRow();
+    }
+
+    /** 선점 기한까지 남은 초(DB 시각 기준) */
+    double secondsUntilLeaseEnds(UUID eventId) {
+        return JDBC.sql("SELECT extract(epoch FROM claimed_until - now()) FROM account.outbox_event WHERE event_id = :id")
+                .param("id", eventId).query(Double.class).single();
+    }
+
+    /** 선점 기한을 지난 시각으로 옮김. 발행기의 선점 조건(claimed_until < now())이 DB 시각이라 기다리지 않고 기한 만료를 만듦 */
+    void expireLease(UUID eventId) {
+        JDBC.sql("UPDATE account.outbox_event SET claimed_until = now() - interval '1 second' WHERE event_id = :id")
+                .param("id", eventId).update();
     }
 
     long count() {
