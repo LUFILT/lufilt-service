@@ -39,7 +39,7 @@ import static org.awaitility.Awaitility.await;
  * @SpringBootTest
  * class WorkerEventRoundTripTest extends EventRoundTripTest {
  *     @DynamicPropertySource
- *     static void properties(DynamicPropertyRegistry registry) { registerProperties(registry, "lufilt_worker"); }
+ *     static void properties(DynamicPropertyRegistry registry) { registerProperties(registry, "lufilt_pipeline"); }
  *     WorkerEventRoundTripTest() { super("analysis", "lufilt-worker", ROUND_ANALYZED, TOPIC_MERGED, COMMAND_APPLIED); }
  * }
  * }</pre>

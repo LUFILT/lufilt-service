@@ -1,7 +1,7 @@
 -- LUFILT V2__spring_batch.sql · PostgreSQL 18
--- Spring Batch 6.1.0 제공 DDL(org/springframework/batch/core/schema-postgresql.sql)을 batch 스키마에 만들고 lufilt_worker 권한을 준다.
+-- Spring Batch 6.1.0 제공 DDL(org/springframework/batch/core/schema-postgresql.sql)을 batch 스키마에 만들고 lufilt_pipeline 권한을 준다.
 -- 원본 DDL은 이름 앞에 batch.만 붙이고 그대로 둔다. Spring Batch 버전을 올려 DDL이 바뀌면 V3부터 바꾼다.
--- 워커는 spring.batch.jdbc.table-prefix=batch.BATCH_ 로 이 표를 쓴다.
+-- lufilt-pipeline은 spring.batch.jdbc.table-prefix=batch.BATCH_ 로 이 표를 쓴다.
 -- 시퀀스는 외부에 노출하지 않아 순번 금지 규칙의 예외다(설계서 3.3).
 
 CREATE SCHEMA IF NOT EXISTS batch;
@@ -84,6 +84,6 @@ CREATE SEQUENCE batch.BATCH_STEP_EXECUTION_SEQ MAXVALUE 9223372036854775807 NO C
 CREATE SEQUENCE batch.BATCH_JOB_EXECUTION_SEQ MAXVALUE 9223372036854775807 NO CYCLE;
 CREATE SEQUENCE batch.BATCH_JOB_INSTANCE_SEQ MAXVALUE 9223372036854775807 NO CYCLE;
 
-GRANT USAGE ON SCHEMA batch TO lufilt_worker;
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA batch TO lufilt_worker;
-GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA batch TO lufilt_worker;
+GRANT USAGE ON SCHEMA batch TO lufilt_pipeline;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA batch TO lufilt_pipeline;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA batch TO lufilt_pipeline;

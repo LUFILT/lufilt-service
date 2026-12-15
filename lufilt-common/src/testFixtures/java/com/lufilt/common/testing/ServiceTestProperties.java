@@ -13,7 +13,7 @@ public final class ServiceTestProperties {
     }
 
     /**
-     * @param role 서비스 역할(lufilt_collector, lufilt_worker, lufilt_api). 로그인 계정을 새로 만들어 부여함
+     * @param role 서비스 역할(lufilt_pipeline, lufilt_api). 로그인 계정을 새로 만들어 부여함
      * @return 만든 로그인 계정 이름
      */
     public static String register(DynamicPropertyRegistry registry, String role) {
