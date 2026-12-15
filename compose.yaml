@@ -43,7 +43,7 @@ services:
       postgres:
         condition: service_healthy
 
-  # 마이그레이션(역할 생성) 뒤 서비스 로그인 계정 생성
+  # 마이그레이션 뒤 서비스 로그인 계정 생성(역할은 PG 초기화 스크립트가 만듦)
   db-logins:
     image: postgres:18
     entrypoint: ["sh", "/logins.sh"]
