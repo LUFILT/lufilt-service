@@ -15,6 +15,8 @@ on:
       - ".github/workflows/backend-image.yml"
       - "db/migration/**"
       - "db/Dockerfile"
+      - "db/build.gradle.kts"
+      - "db/src/main/**"
   workflow_dispatch:
 
 # 병합 순서대로 처리. 앞 실행을 취소하지 않음
@@ -59,9 +61,9 @@ jobs:
         with:
           cache-provider: basic
 
-      # 실행용 jar만 만듦(테스트는 돌지 않음)
+      # 실행용 jar만 만듦(테스트는 돌지 않음). db는 마이그레이션 실행기와 그 의존 jar(build/install/db/lib)
       - name: Build jars
-        run: ./gradlew :lufilt-api:bootJar :lufilt-pipeline:bootJar --no-daemon
+        run: ./gradlew :lufilt-api:bootJar :lufilt-pipeline:bootJar :db:installDist --no-daemon
 
       # 설치 파일이 릴리스 체크섬과 같은지 확인한 뒤 씀
       - name: Install Trivy
@@ -93,13 +95,13 @@ jobs:
               --tag "$REGISTRY/$svc:$GITHUB_SHA" \
               "$ctx"
           done
-          # 운영 마이그레이션 이미지(공식 Flyway 이미지 + db/migration). PreSync Job이 씀
+          # 운영 마이그레이션 이미지(Migrate, Flyway, PostgreSQL 드라이버). PreSync Job이 씀
           docker build \
             --file db/Dockerfile \
             --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
             --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
             --tag "$REGISTRY/lufilt-flyway:$GITHUB_SHA" \
-            db
+            db/build/install/db
 
       # 고칠 수 있는 CRITICAL 취약점이 있으면 멈춤
       - name: Scan images

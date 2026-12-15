@@ -13,5 +13,5 @@ dependencyResolutionManagement {
 
 include("lufilt-messaging", "lufilt-pipeline", "lufilt-api")
 
-// 마이그레이션 SQL(db/migration)을 실제 PG18에 적용해 보는 테스트 전용 모듈. 운영 실행은 PreSync Job의 Flyway 이미지
+// 마이그레이션 SQL(db/migration)과 운영 마이그레이션 실행기(Migrate). 운영 실행은 이 모듈로 만든 이미지를 PreSync Job이 돌림
 include("db")

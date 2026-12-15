@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
  * <p>
  * 운영 DB 초기화 스크립트와 같은 순서로 준비한다(설계: 아키텍처 상세 'PostgreSQL 설정과 계정').
  * 마이그레이션 계정(lufilt_migrator: 로그인, DB 소유자, CREATEROLE 없음, 슈퍼유저 아님)과 서비스 역할(NOLOGIN)을 먼저 만들고,
- * 마이그레이션 계정으로 db/migration을 적용한다.
+ * 운영 PreSync Job과 같은 설정({@link Migrate#flyway})으로 마이그레이션 계정이 db/migration을 적용한다.
  * ALTER DEFAULT PRIVILEGES는 실행한 계정이 만든 객체에만 적용되므로 슈퍼유저로 적용하면 운영과 결과가 달라진다.
  * <p>
  * DB 초기화, 마이그레이션 적용, 로그인 계정 생성만 한다. 서비스별 코드는 두지 않는다.
@@ -90,10 +90,7 @@ public final class MigratedPostgres {
             admin.sql("CREATE ROLE " + role + " NOLOGIN").update();
         }
 
-        var flyway = Flyway.configure()
-                .dataSource(dataSource(MIGRATOR, password))
-                .locations("classpath:db/migration")
-                .load();
+        var flyway = Migrate.flyway(PG.getJdbcUrl(), MIGRATOR, password);
         flyway.migrate();
         return flyway;
     }
