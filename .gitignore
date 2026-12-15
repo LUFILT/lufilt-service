@@ -24,8 +24,7 @@
 !/db/
 !/scripts/
 !/lufilt-messaging/
-!/lufilt-collector/
-!/lufilt-worker/
+!/lufilt-pipeline/
 !/lufilt-api/
 !/web/
 !/Dockerfile
