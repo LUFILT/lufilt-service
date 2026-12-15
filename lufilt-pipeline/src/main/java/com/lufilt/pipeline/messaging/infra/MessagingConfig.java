@@ -2,6 +2,7 @@ package com.lufilt.pipeline.messaging.infra;
 
 import com.lufilt.messaging.event.KafkaTopics;
 import com.lufilt.messaging.config.LufiltMessagingConfiguration;
+import com.lufilt.pipeline.messaging.application.PipelineTopics;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
@@ -16,7 +17,7 @@ class MessagingConfig {
     @Bean
     KafkaAdmin.NewTopics publishedTopics() {
         return KafkaTopics.newTopics(
-                KafkaTopics.ITEM_COLLECTED, KafkaTopics.VIDEO_STATS_POLLED, KafkaTopics.ROUND_CLOSED,
-                KafkaTopics.ROUND_ANALYZED, KafkaTopics.TOPIC_MERGED, KafkaTopics.COMMAND_APPLIED);
+                PipelineTopics.ITEM_COLLECTED, PipelineTopics.VIDEO_STATS_POLLED, PipelineTopics.ROUND_CLOSED,
+                PipelineTopics.ROUND_ANALYZED, PipelineTopics.TOPIC_MERGED, PipelineTopics.COMMAND_APPLIED);
     }
 }

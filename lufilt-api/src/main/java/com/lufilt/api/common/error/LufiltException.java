@@ -1,4 +1,4 @@
-package com.lufilt.messaging.error;
+package com.lufilt.api.common.error;
 
 import java.util.Objects;
 import java.util.Optional;

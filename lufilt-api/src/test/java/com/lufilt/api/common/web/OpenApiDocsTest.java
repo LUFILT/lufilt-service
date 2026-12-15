@@ -1,6 +1,6 @@
 package com.lufilt.api.common.web;
 
-import com.lufilt.messaging.error.ErrorCode;
+import com.lufilt.api.common.error.ErrorCode;
 import com.lufilt.messaging.testing.ServiceTestProperties;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

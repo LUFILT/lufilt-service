@@ -37,10 +37,10 @@ import static org.awaitility.Awaitility.await;
  * 서비스마다 스키마, 로그인 역할, 컨슈머 그룹, 발행 토픽만 넘기는 하위 클래스를 둔다:
  * <pre>{@code
  * @SpringBootTest
- * class WorkerEventRoundTripTest extends EventRoundTripTest {
+ * class PipelineEventRoundTripTest extends EventRoundTripTest {
  *     @DynamicPropertySource
  *     static void properties(DynamicPropertyRegistry registry) { registerProperties(registry, "lufilt_pipeline"); }
- *     WorkerEventRoundTripTest() { super("analysis", "lufilt-worker", ROUND_ANALYZED, TOPIC_MERGED, COMMAND_APPLIED); }
+ *     PipelineEventRoundTripTest() { super("analysis", "lufilt-pipeline", ROUND_ANALYZED, TOPIC_MERGED, COMMAND_APPLIED); }
  * }
  * }</pre>
  * 설계: docs/design/arch-1.5-kafka.md

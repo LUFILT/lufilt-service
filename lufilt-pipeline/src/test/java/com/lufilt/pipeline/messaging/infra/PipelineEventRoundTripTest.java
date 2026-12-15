@@ -1,7 +1,7 @@
 package com.lufilt.pipeline.messaging.infra;
 
-import com.lufilt.messaging.event.KafkaTopics;
 import com.lufilt.messaging.testing.EventRoundTripTest;
+import com.lufilt.pipeline.messaging.application.PipelineTopics;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -17,7 +17,7 @@ class PipelineEventRoundTripTest extends EventRoundTripTest {
 
     PipelineEventRoundTripTest() {
         super("analysis", "lufilt-pipeline",
-                KafkaTopics.ITEM_COLLECTED, KafkaTopics.VIDEO_STATS_POLLED, KafkaTopics.ROUND_CLOSED,
-                KafkaTopics.ROUND_ANALYZED, KafkaTopics.TOPIC_MERGED, KafkaTopics.COMMAND_APPLIED);
+                PipelineTopics.ITEM_COLLECTED, PipelineTopics.VIDEO_STATS_POLLED, PipelineTopics.ROUND_CLOSED,
+                PipelineTopics.ROUND_ANALYZED, PipelineTopics.TOPIC_MERGED, PipelineTopics.COMMAND_APPLIED);
     }
 }

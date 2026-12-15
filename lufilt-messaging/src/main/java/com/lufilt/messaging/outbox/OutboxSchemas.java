@@ -6,7 +6,7 @@ import java.util.Set;
 public final class OutboxSchemas {
 
     /** V1이 outbox_event를 만든 스키마 */
-    public static final Set<String> SCHEMAS = Set.of("collection", "analysis", "account");
+    public static final Set<String> SCHEMAS = Set.of("analysis", "account");
 
     private OutboxSchemas() {
     }

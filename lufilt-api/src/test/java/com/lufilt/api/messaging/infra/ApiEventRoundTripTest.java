@@ -1,6 +1,6 @@
 package com.lufilt.api.messaging.infra;
 
-import com.lufilt.messaging.event.KafkaTopics;
+import com.lufilt.api.messaging.application.ApiTopics;
 import com.lufilt.messaging.testing.EventRoundTripTest;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -16,6 +16,6 @@ class ApiEventRoundTripTest extends EventRoundTripTest {
     }
 
     ApiEventRoundTripTest() {
-        super("account", "lufilt-api", KafkaTopics.USAGE_RECORDED, KafkaTopics.COMMAND_ISSUED, KafkaTopics.PLAYBACK_REPORTED);
+        super("account", "lufilt-api", ApiTopics.USAGE_RECORDED, ApiTopics.COMMAND_ISSUED, ApiTopics.PLAYBACK_REPORTED);
     }
 }

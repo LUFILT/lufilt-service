@@ -1,8 +1,8 @@
 package com.lufilt.api.common.web;
 
-import com.lufilt.messaging.error.ErrorCode;
-import com.lufilt.messaging.error.LufiltException;
-import com.lufilt.messaging.error.UpstreamReason;
+import com.lufilt.api.common.error.ErrorCode;
+import com.lufilt.api.common.error.LufiltException;
+import com.lufilt.api.common.error.UpstreamReason;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;

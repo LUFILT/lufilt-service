@@ -1,4 +1,4 @@
-package com.lufilt.messaging.time;
+package com.lufilt.api.common.time;
 
 import java.time.ZoneId;
 import java.time.ZoneOffset;

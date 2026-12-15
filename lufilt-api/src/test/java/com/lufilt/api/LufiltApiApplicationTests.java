@@ -5,6 +5,7 @@ import com.zaxxer.hikari.HikariDataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.core.env.Environment;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -30,6 +31,9 @@ class LufiltApiApplicationTests {
     @Autowired
     DataSource dataSource;
 
+    @Autowired
+    Environment env;
+
     @Test
     void 서비스_로그인_계정으로_접속() {
         assertThat(jdbc.sql("SELECT current_user").query(String.class).single()).isEqualTo(login);
@@ -43,5 +47,14 @@ class LufiltApiApplicationTests {
         assertThat(dataSource).isInstanceOfSatisfying(HikariDataSource.class,
                 hikari -> assertThat(hikari.getMaximumPoolSize()).isEqualTo(10));
         assertThat(jdbc.sql("SHOW idle_in_transaction_session_timeout").query(String.class).single()).isEqualTo("10s");
+    }
+
+    /** 서비스 yml에 각자 두는 공통 설정(설계 1.3, 1.10, 3.6). 다른 서비스 앱 테스트와 같은 값 */
+    @Test
+    void 공통_설정() {
+        assertThat(env.getProperty("spring.jpa.open-in-view")).isEqualTo("false");
+        assertThat(env.getProperty("spring.jpa.hibernate.ddl-auto")).isEqualTo("validate");
+        assertThat(env.getProperty("spring.flyway.enabled")).isEqualTo("false");
+        assertThat(env.getProperty("spring.lifecycle.timeout-per-shutdown-phase")).isEqualTo("45s");
     }
 }

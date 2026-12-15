@@ -21,7 +21,7 @@ public final class RetryTopics {
     public static final Duration DEFAULT_FIRST_DELAY = Duration.ofMinutes(1);
     /** 1분 → 10분 */
     public static final double MULTIPLIER = 10;
-    /** 레코드 리스너 토픽의 파티션 수({@link com.lufilt.messaging.event.KafkaTopics} 참고). 6개 토픽에 레코드 리스너를 붙이면 토픽별로 바꿈(#28) */
+    /** 레코드 리스너 토픽의 파티션 수(각 서비스의 토픽 클래스 참고). 6개 토픽에 레코드 리스너를 붙이면 토픽별로 바꿈(#28) */
     public static final int PARTITIONS = 1;
     /** 브로커 기본 복제 수를 씀 */
     private static final short BROKER_DEFAULT_REPLICATION = -1;

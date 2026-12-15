@@ -1,7 +1,7 @@
 package com.lufilt.api.common.web;
 
-import com.lufilt.messaging.error.ErrorCode;
-import com.lufilt.messaging.error.LufiltException;
+import com.lufilt.api.common.error.ErrorCode;
+import com.lufilt.api.common.error.LufiltException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
