@@ -2,10 +2,9 @@
 
 소셜 트렌드(YouTube, Instagram) 수집, 판정 + LLM 기획(Studio) 웹 서비스. 모노레포, 서비스별 배포.
 
-- `lufilt-collector`: 수집 → Kafka 발행
-- `lufilt-worker`: Kafka 소비, 저장, 정제, 판정 Job
+- `lufilt-pipeline`: 수집, Kafka 발행과 소비, 저장, 정제, 판정 Job
 - `lufilt-api`: API, SSE 알림, Studio, 크레딧, 결제
-- `lufilt-messaging`: 이벤트 봉투, 오류 코드, 로깅 (도메인 로직 금지)
+- `lufilt-messaging`: outbox, 멱등 소비, 재시도, 기록 정리, 이벤트 봉투 (업무 코드, 토픽 이름, 오류 코드 금지)
 
 ## 패키지 구조
 - `com.lufilt.<서비스>.<기능>.{domain,application,infra,web}`: 기능별 패키지 안에 계층을 둠
@@ -16,6 +15,7 @@
   - infra: JdbcClient Repository 구현, OpenFeign 클라이언트, Kafka, Redis, 스케줄러
 - DTO는 도메인 객체와 분리. Controller는 엔티티를 그대로 응답하지 않음
 - 서비스 모듈끼리는 의존하지 않음(공통은 `lufilt-messaging`만) (테스트의 testFixtures(project(":db"))는 예외)
+- 토픽 이름, 오류 코드, 업무 시간대, 구조 규칙(ArchitectureTest), DB와 JPA 설정은 서비스마다 둠
 
 ## DB 접근
 | 상황 | 쓰는 것 |
@@ -73,5 +73,5 @@
 - DB, 결제, 크레딧은 추측 금지, 질문할 것
 - 빌드, 테스트 로그는 통째로 읽지 말고 실패 부분만 (예: `./gradlew test 2>&1 | tail -50`)
 - 이슈를 마치면 결정, 후속 과제을 PR 본문에 정리 (다음 세션은 그것만 읽고 시작)
-- 커밋: `feat(collector): 한국어 요약`, 커밋, 푸시, PR은 요청받았을 때만
+- 커밋: `feat(pipeline): 한국어 요약`, 커밋, 푸시, PR은 요청받았을 때만
 - 커밋에서 Co-Authored-By 줄을 빼고 luciumdev만 남게 할 것 

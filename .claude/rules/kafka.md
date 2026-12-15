@@ -1,7 +1,6 @@
 ---
 paths:
-  - "lufilt-collector/**/*.java"
-  - "lufilt-worker/**/*.java"
+  - "lufilt-pipeline/**/*.java"
   - "lufilt-api/**/*.java"
   - "lufilt-messaging/**/*.java"
 ---
