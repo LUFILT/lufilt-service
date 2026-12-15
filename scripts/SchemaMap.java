@@ -5,18 +5,15 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
- * db/migration/V*__*.sql의 CREATE TABLE, VIEW를 읽어 docs/design/schema-map.md를 만든다.
+ * db/migration/V*__*.sql의 CREATE TABLE을 읽어 docs/design/schema-map.md를 만든다.
  * DB 없이 파일만 읽는다. ALTER TABLE로 바뀐 내용은 반영하지 않는다(표 위치를 찾는 색인 용도).
  *
  * 사용법 (저장소 루트에서, JDK 21 이상): java scripts/SchemaMap.java
@@ -29,23 +26,18 @@ public class SchemaMap {
     static final String GENERATED_MARK = "<!-- generated: scripts/SchemaMap.java -->";
 
     static final Map<String, String> OWNER = Map.of(
-            "collection", "collector",
-            "discovery", "worker", "signal", "worker", "analysis", "worker",
+            "collection", "pipeline", "discovery", "pipeline", "signal", "pipeline", "analysis", "pipeline",
             "query", "api", "account", "api", "admin", "api", "billing", "api");
-    static final String MESSAGING_SCHEMAS = "collection, analysis, account";
+    static final String MESSAGING_SCHEMAS = "analysis, account";
 
-    // 이름에 숫자가 들어갈 수 있음 (예: topic_daily_v1, n_7d)
+    // 이름에 숫자가 들어갈 수 있음 (예: n_7d)
     static final String NAME = "[a-z_][a-z0-9_]*";
     static final Pattern CREATE_TABLE = Pattern.compile("^\\s*CREATE TABLE (%1\\$I|" + NAME + ")\\.(" + NAME + ")\\s*\\(");
-    static final Pattern CREATE_VIEW = Pattern.compile("^CREATE VIEW (" + NAME + ")\\.(" + NAME + ")");
-    static final Pattern GRANT_VIEW = Pattern.compile("GRANT SELECT ON (.+?) TO (.+?);", Pattern.DOTALL);
     static final Pattern INLINE_PK = Pattern.compile("^\\s*(" + NAME + ")\\s+.*\\bPRIMARY KEY\\b");
     static final Pattern TABLE_PK = Pattern.compile("PRIMARY KEY \\(([^)]*)\\)");
     static final Pattern VERSION = Pattern.compile("^V(\\d+)__");
 
     record TableRow(String name, String owner, String pk, String location, String description) {}
-
-    record ViewRow(String name, String location) {}
 
     static String readText(Path p) throws IOException {
         String s = Files.readString(p, StandardCharsets.UTF_8);
@@ -156,8 +148,6 @@ public class SchemaMap {
         }
 
         List<TableRow> tables = new ArrayList<>();
-        List<ViewRow> views = new ArrayList<>();
-        Map<String, Set<String>> readers = new HashMap<>();
         for (Path path : files) {
             String rel = ROOT.relativize(path).toString().replace('\\', '/');
             String text = readText(path);
@@ -178,20 +168,6 @@ public class SchemaMap {
                             primaryKey(lines, i + 1, end),
                             rel + ":" + (i + 1) + "-" + (end + 1),
                             shorten(desc, 70)));
-                    continue;
-                }
-                Matcher v = CREATE_VIEW.matcher(line);
-                if (v.lookingAt()) {
-                    views.add(new ViewRow(v.group(1) + "." + v.group(2), rel + ":" + (i + 1)));
-                }
-            }
-            Matcher g = GRANT_VIEW.matcher(text);
-            while (g.find()) {
-                List<String> roles = Arrays.stream(g.group(2).split(","))
-                        .map(r -> r.strip().replace("lufilt_", ""))
-                        .toList();
-                for (String target : g.group(1).replace("\n", " ").split(",")) {
-                    readers.computeIfAbsent(target.strip(), k -> new TreeSet<>()).addAll(roles);
                 }
             }
         }
@@ -201,7 +177,7 @@ public class SchemaMap {
                 "# DB 표 색인",
                 "",
                 "- `db/migration`의 CREATE 문에서 만든 색인. 표 정의는 '위치'의 줄 범위만 읽을 것",
-                "- 서비스: 그 표를 쓰는 서비스. 다른 서비스는 아래 뷰로만 읽음",
+                "- 서비스: 그 표를 쓰는 서비스. 다른 서비스는 이 표를 읽지 않고 이벤트와 내부 API로 받음",
                 "- ALTER로 바뀐 내용은 반영하지 않음. 마이그레이션을 추가하면 `java scripts/SchemaMap.java`로 다시 생성",
                 "",
                 "## 표",
@@ -211,13 +187,8 @@ public class SchemaMap {
         for (TableRow t : tables) {
             out.add("| " + t.name() + " | " + t.owner() + " | " + t.pk() + " | " + t.location() + " | " + t.description() + " |");
         }
-        out.addAll(List.of("", "## 다른 서비스가 읽는 뷰", "", "| 뷰 | 읽는 서비스 | 위치 |", "| --- | --- | --- |"));
-        for (ViewRow v : views) {
-            Set<String> who = readers.getOrDefault(v.name(), Set.of());
-            out.add("| " + v.name() + " | " + (who.isEmpty() ? "-" : String.join(", ", who)) + " | " + v.location() + " |");
-        }
         Files.createDirectories(OUT.getParent());
         Files.writeString(OUT, String.join("\n", out) + "\n", StandardCharsets.UTF_8);
-        System.out.println("표 " + tables.size() + "개, 뷰 " + views.size() + "개 → " + ROOT.relativize(OUT).toString().replace('\\', '/'));
+        System.out.println("표 " + tables.size() + "개 → " + ROOT.relativize(OUT).toString().replace('\\', '/'));
     }
 }
