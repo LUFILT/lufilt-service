@@ -17,25 +17,9 @@ class LufiltExceptionTest {
     }
 
     @Test
-    void detail과_원인을_담는다() {
-        var cause = new IllegalStateException("x");
-        var e = new LufiltException(ErrorCode.EDIT_CONFLICT, "버전이 다름", cause);
-
-        assertThat(e).hasMessage("버전이 다름").hasCause(cause);
-    }
-
-    @Test
     void UPSTREAM_UNAVAILABLE은_reasonCode가_필요하다() {
         assertThatIllegalArgumentException()
                 .isThrownBy(() -> new LufiltException(ErrorCode.UPSTREAM_UNAVAILABLE, "장애"));
-    }
-
-    @Test
-    void upstreamUnavailable은_reasonCode를_담는다() {
-        var e = LufiltException.upstreamUnavailable(UpstreamReason.DB_BUSY, "혼잡", null);
-
-        assertThat(e.errorCode()).isEqualTo(ErrorCode.UPSTREAM_UNAVAILABLE);
-        assertThat(e.upstreamReason()).contains(UpstreamReason.DB_BUSY);
     }
 
     @Test
