@@ -37,6 +37,14 @@ class MigrationTest {
     }
 
     @Test
+    void 마이그레이션_계정은_운영처럼_CREATEROLE이_없다() {
+        // CREATEROLE이 있으면 V1이 역할을 새로 만들어도 테스트는 통과하고 운영(PreSync Job)에서만 실패한다
+        assertThat(db.sql("SELECT rolcreaterole FROM pg_roles WHERE rolname = ?")
+                .param(MigratedPostgres.MIGRATOR).query(Boolean.class).single())
+                .isFalse();
+    }
+
+    @Test
     void 배치_메타_테이블과_시퀀스는_batch_스키마에_있다() {
         assertThat(db.sql("SELECT tablename FROM pg_tables WHERE schemaname = 'batch'").query(String.class).list())
                 .containsExactlyInAnyOrderElementsOf(BATCH_TABLES);

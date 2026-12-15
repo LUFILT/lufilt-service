@@ -17,7 +17,7 @@ import static org.assertj.core.api.Assertions.catchThrowableOfType;
 /**
  * 서비스 로그인 계정 권한 검증. 로그인 계정은 인프라 방식대로 만든다:
  * {@code CREATE ROLE <계정> LOGIN PASSWORD ...; GRANT <서비스 역할> TO <계정>;}
- * 역할, 권한 자체는 V1에 있고, 여기서는 마이그레이션 계정으로 적용한 결과가 의도대로인지만 본다.
+ * 권한은 V1이 주고 역할은 운영처럼 마이그레이션 전에 만든다(MigratedPostgres). 여기서는 마이그레이션 계정으로 적용한 결과가 의도대로인지만 본다.
  * 설계: docs/design/core-3.3-db-rules.md
  */
 class ServiceRoleTest {
