@@ -1,6 +1,6 @@
 name: backend-image
 
-# main 병합 때 서비스 3개 이미지를 만들어 GHCR에 올리고(커밋 SHA 태그), gitops에 태그 갱신 PR을 엶 (#10, 설계 arch-1.3)
+# main 병합 때 서비스 2개와 Flyway 이미지를 만들어 GHCR에 올리고(커밋 SHA 태그), gitops에 태그 갱신 PR을 엶 (#10, 설계 arch-1.3)
 # 필수 검사가 아니라서 경로 필터를 걸어도 됨. 테스트는 PR의 backend-verify에서 이미 통과함
 on:
   push:
@@ -13,6 +13,8 @@ on:
       - "gradle.properties"
       - "Dockerfile"
       - ".github/workflows/backend-image.yml"
+      - "db/migration/**"
+      - "db/Dockerfile"
   workflow_dispatch:
 
 # 병합 순서대로 처리. 앞 실행을 취소하지 않음
@@ -25,7 +27,8 @@ permissions:
 
 env:
   REGISTRY: ghcr.io/lufilt
-  SERVICES: lufilt-api lufilt-pipeline
+  SERVICES: lufilt-api lufilt-pipeline                  # jar를 빌드하는 서비스
+  IMAGES: lufilt-api lufilt-pipeline lufilt-flyway      # 검사, 푸시, 태그 갱신할 이미지(서비스와 Flyway)
   TRIVY_VERSION: "0.77.0"           # 최신 릴리스 확인 후 갱신
 
 jobs:
@@ -71,7 +74,7 @@ jobs:
           grep "  ${file}\$" trivy-checksums.txt | sha256sum --check
           tar -xzf "$file" trivy
 
-      # 두 서비스를 모두 만들고 검사한 뒤에만 푸시함.
+      # 세 이미지(서비스 2개와 Flyway)를 모두 만들고 검사한 뒤에만 푸시함.
       - name: Build images
         run: |
           for svc in $SERVICES; do
@@ -90,11 +93,18 @@ jobs:
               --tag "$REGISTRY/$svc:$GITHUB_SHA" \
               "$ctx"
           done
+          # 운영 마이그레이션 이미지(공식 Flyway 이미지 + db/migration). PreSync Job이 씀
+          docker build \
+            --file db/Dockerfile \
+            --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
+            --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
+            --tag "$REGISTRY/lufilt-flyway:$GITHUB_SHA" \
+            db
 
       # 고칠 수 있는 CRITICAL 취약점이 있으면 멈춤
       - name: Scan images
         run: |
-          for svc in $SERVICES; do
+          for svc in $IMAGES; do
             "$RUNNER_TEMP/trivy" image \
               --exit-code 1 \
               --severity CRITICAL \
@@ -108,7 +118,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          for svc in $SERVICES; do
+          for svc in $IMAGES; do
             docker push "$REGISTRY/$svc:$GITHUB_SHA"
           done
 
@@ -155,9 +165,11 @@ jobs:
             exit 0
           fi
 
-          for svc in $SERVICES; do
-            file="apps/services/$svc/kustomization.yaml"
-            export IMAGE="$REGISTRY/$svc" TAG="$GITHUB_SHA"
+          # 이미지:태그를 둘 서비스. Flyway Job은 먼저 Sync하는 lufilt-pipeline에 둠
+          for pair in lufilt-api:lufilt-api lufilt-pipeline:lufilt-pipeline lufilt-flyway:lufilt-pipeline; do
+            img="${pair%%:*}"
+            file="apps/services/${pair##*:}/kustomization.yaml"
+            export IMAGE="$REGISTRY/$img" TAG="$GITHUB_SHA"
             if [ ! -f "$file" ] || ! yq -e '.images[] | select(.name == strenv(IMAGE))' "$file" > /dev/null; then
               echo "::warning::$file 없음 또는 images에 $IMAGE 항목 없음: 태그 갱신 건너뜀"
               continue
