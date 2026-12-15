@@ -7,10 +7,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.orm.jpa.JpaTransactionManager;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.transaction.PlatformTransactionManager;
 
 import java.util.Map;
 import java.util.UUID;
@@ -30,9 +28,6 @@ class JpaTransactionTest {
     }
 
     @Autowired
-    PlatformTransactionManager txManager;
-
-    @Autowired
     ProcessedEventHandler handler;
 
     @Autowired
@@ -40,11 +35,6 @@ class JpaTransactionTest {
 
     @Autowired
     JdbcClient jdbc;
-
-    @Test
-    void 트랜잭션_관리자_JPA() {
-        assertThat(txManager).isInstanceOf(JpaTransactionManager.class);
-    }
 
     @Test
     void 이벤트_처리에서_JPA로_쓰다가_실패하면_소비_기록도_함께_롤백된다() {

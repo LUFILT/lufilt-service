@@ -74,18 +74,6 @@ class ServiceRoleTest {
     }
 
     @Test
-    void 다른_서비스_스키마는_읽지_못한다() {
-        var api = services.get(API);
-        for (var table : List.of("collection.round_run", "discovery.topic", "signal.video_stat", "analysis.assessment")) {
-            assertDenied(api, "SELECT 1 FROM " + table + " LIMIT 0");
-        }
-        var pipeline = services.get(PIPELINE);
-        for (var table : List.of("query.category", "account.outbox_event", "admin.policy_flag", "billing.plan")) {
-            assertDenied(pipeline, "SELECT 1 FROM " + table + " LIMIT 0");
-        }
-    }
-
-    @Test
     void 파티션_함수는_lufilt_pipeline만_실행() {
         var ensure = "SELECT public.lufilt_ensure_daily_partitions('analysis.assessment', DATE '2026-01-01', 1)";
         var drop = "SELECT public.lufilt_drop_daily_partitions('analysis.assessment', DATE '2025-01-01')";

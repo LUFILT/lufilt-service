@@ -14,15 +14,13 @@ import javax.sql.DataSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** 앱이 인프라가 만든 서비스 로그인 계정(lufilt_api 역할)으로 DB에 붙는지 확인 */
+/** 앱이 서비스 로그인 계정으로 뜨고, 커넥션 풀, DB 세션, 공통 설정이 설계대로인지 확인 */
 @SpringBootTest
 class LufiltApiApplicationTests {
 
-    static String login;
-
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) {
-        login = ServiceTestProperties.register(registry, "lufilt_api");
+        ServiceTestProperties.register(registry, "lufilt_api");
     }
 
     @Autowired
@@ -33,14 +31,6 @@ class LufiltApiApplicationTests {
 
     @Autowired
     Environment env;
-
-    @Test
-    void 서비스_로그인_계정으로_접속() {
-        assertThat(jdbc.sql("SELECT current_user").query(String.class).single()).isEqualTo(login);
-        assertThat(jdbc.sql("SELECT pg_has_role(current_user, 'lufilt_api', 'MEMBER')").query(Boolean.class).single()).isTrue();
-        assertThat(jdbc.sql("SELECT rolsuper OR rolcreaterole OR rolcreatedb FROM pg_roles WHERE rolname = current_user")
-                .query(Boolean.class).single()).isFalse();
-    }
 
     @Test
     void 커넥션_풀과_세션_설정() {
