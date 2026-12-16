@@ -12,9 +12,11 @@ spring:
       maximum-pool-size: 12   # 설계 core-3.6
       data-source-properties:
         options: "-c idle_in_transaction_session_timeout=10s"
-  # 마이그레이션은 PreSync Job에서 마이그레이션 계정으로만 함
-  flyway:
-    enabled: false
+  # 마이그레이션은 PreSync Job에서 마이그레이션 계정으로만 함. 서비스에는 Flyway 자동 설정 모듈이 없어 앱이 실행하지 않음
+  # 요청 처리, 스케줄, 리스너를 가상 스레드로(설계 1.3). 켜면 task.scheduling.pool.size는 쓰지 않음
+  threads:
+    virtual:
+      enabled: true
   jpa:
     open-in-view: false   # 요청이 끝날 때까지 DB 연결을 잡지 않음(풀 크기 설계 core-3.6)
     hibernate:
@@ -22,11 +24,17 @@ spring:
   # graceful shutdown 45초(설계 arch-1.3). outbox 발행기의 ACK 대기도 이 안에서 끝남
   lifecycle:
     timeout-per-shutdown-phase: 45s
-  # @Scheduled 작업이 서로 막지 않게(정리 작업은 길어질 수 있음)
-  task:
-    scheduling:
-      pool:
-        size: 2
+  cloud:
+    aws:
+      region:
+        static: ${AWS_REGION:ap-northeast-2}   # 운영은 Pod 환경 변수. 로컬, 테스트는 기본값
+  # 외부 API HTTP Service Client 그룹. 그룹 이름은 @ImportHttpServices(group)와 같아야 적용됨
+  http:
+    serviceclient:
+      youtube:
+        base-url: https://www.googleapis.com/youtube/v3
+        connect-timeout: 2s
+        read-timeout: 5s
 
 # 로그는 JSON(Logstash 형식). traceId, spanId는 추적이 MDC에 넣어 자동으로 들어감
 logging:
@@ -45,6 +53,28 @@ lufilt:
         WEBSUB_DETAIL: 15m
         VIDEO_STATS: 30m
         IG_RECENT: 30m
+    # 원본 페이지 저장(설계 1.5)
+    raw:
+      bucket: ${RAW_BUCKET}
+      retention: 30d   # S3 수명 주기 규칙(gitops raw_retention_days)과 같게
+  youtube:
+    api-key: ${YOUTUBE_API_KEY}   # 값은 환경 변수로만(k8s Secret youtube-api)
+    request:
+      chart-part: snippet,statistics,paidProductPlacementDetails   # 정제 1~3: 제목, 설명, 해시태그, 통계, 유료 프로모션 표시
+      playlist-items-part: contentDetails                        # 업로드 보충: 영상 ID, 게시 시각
+      max-results: 50
+    retry:
+      max-retries: 3
+      delay: 500ms
+      multiplier: 2
+    errors:
+      # YouTube 응답 그대로(대소문자). 키, API 활성화 문제는 400, 403 안에 ErrorInfo에
+      fail:
+        auth: [API_KEY_INVALID, API_KEY_IP_ADDRESS_BLOCKED, API_KEY_SERVICE_BLOCKED, SERVICE_DISABLED]
+        quota: [quotaExceeded, dailyLimitExceeded]
+        rate-limit: [RATE_LIMIT_EXCEEDED, rateLimitExceeded, userRateLimitExceeded]
+      # videoChartNotFound는 400으로 오지만 그 지역, 카테고리에 차트가 없다는 뜻
+      skip: [videoChartNotFound, playlistNotFound, playlistItemsNotAccessible, channelForbidden]
 
 server:
   port: ${SERVER_PORT:8081}   # 로컬에서 두 서비스를 함께 띄워도 겹치지 않게 서비스마다 기본값이 다름

@@ -15,9 +15,9 @@
 
 ## 기본 구성
 - 기본 구성은 기능 이슈와 상관없이 처음부터 모두 넣어 둠. 직접 만들기 전에 표준 라이브러리, 스프링 기능으로 되는지 먼저 확인
-- 두 서비스 공통: web(webmvc), actuator, validation, data-jpa, jdbc, kafka, OpenFeign + feign-micrometer, Resilience4j(retry 포함), 추적(micrometer tracing + OpenTelemetry bridge), configuration-processor, Lombok, postgresql
+- 두 서비스 공통: web(webmvc), actuator, validation, data-jpa, jdbc, kafka, RestClient(HTTP Service Client), Resilience4j(서킷 브레이커), 추적(micrometer tracing + OpenTelemetry bridge), configuration-processor, Lombok, postgresql
 - lufilt-api만: security, OAuth2 resource server(JWT 검증), OAuth2 client(소셜 로그인)
-- 버전은 `gradle/libs.versions.toml`에서만 정함. 스프링 계열은 Spring Boot BOM, OpenFeign과 Resilience4j는 Spring Cloud BOM
+- 버전은 `gradle/libs.versions.toml`에서만 정함. 스프링 계열은 Spring Boot BOM, Resilience4j는 Resilience4j BOM. Spring Cloud는 쓰지 않음
 - `annotationProcessor` 경로는 `implementation`의 BOM을 물려받지 않아 `platform(...)`을 따로 붙임
 
 ## 계층
@@ -29,7 +29,7 @@
 | web | `XxxApi` 인터페이스(경로, 검증, 문서), `XxxController`(Api 구현, 서비스 호출만), 요청과 응답 DTO(`web/dto`) | infra 사용, 엔티티를 그대로 응답 |
 | application | Service(트랜잭션, 유스케이스), `JpaRepository` 상속 Repository, JdbcClient Repository 인터페이스 | |
 | domain | 엔티티(`@Entity`)와 도메인 규칙 | 스프링 사용(`jakarta.persistence`만 허용) |
-| infra | JdbcClient Repository 구현, OpenFeign 클라이언트, Kafka, Redis, 스케줄러 | |
+| infra | JdbcClient Repository 구현, HTTP Service Client(`@HttpExchange`), Kafka, Redis, 스케줄러 | |
 
 - 폴더를 열면 무엇만 있는지 보이게 둠
   - 예외는 그 계층의 `exception` 하위 패키지(예: `round.application.exception`), 요청과 응답 DTO는 `web/dto`
@@ -52,7 +52,7 @@
 - 자동 증가(순번) ID 금지. 새 행은 `uuidv7()`, 외부 ID, 시각, 코드가 키인 표는 그 값을 키로 씀
 
 ## 서비스 간 연동 (설계 arch-1.11)
-- 이벤트(Kafka)와 내부 API(`/internal/v1`, OpenFeign)로만 연동함. 다른 서비스 DB에는 권한이 없음(뷰 포함)
+- 이벤트(Kafka)와 내부 API(`/internal/v1`, HTTP Service Client)로만 연동함. 다른 서비스 DB에는 권한이 없음(뷰 포함)
 - 내부 API는 Traefik에 등록하지 않음. NetworkPolicy로 정해진 서비스 Pod만 부름
 - 호출 규칙: 타임아웃(연결 1초, 읽기 2초), 서킷 브레이커, 재시도는 GET만 1회, 동시 호출 제한, traceId 헤더 전파
 - 사용자 요청 중에 부를 때는 캐시까지 둠. 실패하면 503 `UPSTREAM_UNAVAILABLE`(reasonCode `PIPELINE_UNAVAILABLE`)
@@ -65,10 +65,14 @@
 - lufilt-api 상세: 요청 중 내부 API + Redis 캐시(키에 roundAt)
 - 사용자 데이터(관심 목록, 크레딧, 프로젝트)는 lufilt-api DB에서 바로 조회함
 
-## 외부 API (OpenFeign)
-- 대상: YouTube, Instagram, LLM, PG
-- 트랜잭션 안에서 부르지 않음. 클라이언트마다 연결, 읽기 타임아웃 필수
-- 로그 수준 `FULL` 금지. URL의 `key=`와 `Authorization` 헤더 값을 가리는 로거를 씀
+## 외부 API (HTTP Service Client)
+- 대상: YouTube, Instagram, LLM, PG. OpenFeign은 쓰지 않음(Spring Cloud 2022.0.0부터 기능 완료 상태)
+- 인터페이스는 `@HttpExchange`, 등록은 `@ImportHttpServices(group)`, 주소와 타임아웃은 `spring.http.serviceclient.<그룹>`
+- 키 헤더, 오류 처리(`defaultStatusHandler`), 로그 인터셉터는 그룹마다 `RestClientHttpServiceGroupConfigurer`로 붙임
+- 트랜잭션 안에서 부르지 않음. 그룹마다 연결, 읽기 타임아웃 필수
+- 재시도는 스프링 코어(`RetryTemplate`, `@Retryable`), 동시 호출 제한은 `@ConcurrencyLimit`, 서킷 브레이커만 Resilience4j
+- 재시도 대상은 5xx(`HttpServerErrorException`)와 연결 실패, 시간 초과(`ResourceAccessException`)
+- 호출 로그는 `ExternalApiLogInterceptor`: 헤더는 남기지 않고 URL의 `key=` 값은 가림
 
 ## 시간
 - UTC로 통일(JVM 기본 시간대, DB 세션, 로그). main()에서 `LufiltTime.useUtcAsDefault()`, 테스트 JVM은 `-Duser.timezone=UTC`
@@ -80,10 +84,9 @@
 ## 비밀값과 로그
 - API 키, 비밀값은 코드, 커밋, 로그, 출력 어디에도 남기지 않음. 다른 모든 규칙보다 우선
   - 값은 환경 변수로만 받음. 설정 파일엔 `${YOUTUBE_API_KEY}` 같은 자리 표시만
-  - 비밀값 필드에는 `@ToString.Exclude`(record 기본 toString은 값을 그대로 출력)
   - 확인이 필요하면 값 대신 존재 여부만 봄
 - 로그는 모두 남김. JSON은 `logging.structured.format.console: logstash`, `traceId`는 추적이 MDC에 넣음(직접 MDC를 다루지 않음). 비밀값만 `****`로 가림
-- Kafka 발행과 소비, Feign 호출은 observation으로 traceId를 이어 붙임
+- Kafka 발행과 소비, RestClient 호출은 observation으로 traceId를 이어 붙임
   - 예) 외부 API 호출: URL, 상태 코드, 소요 시간은 남기고 `key=`, `Authorization` 값은 가림
 
 ## 테스트
