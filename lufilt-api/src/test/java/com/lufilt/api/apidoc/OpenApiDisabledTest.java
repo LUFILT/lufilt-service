@@ -1,6 +1,5 @@
-package com.lufilt.api.common.web;
+package com.lufilt.api.apidoc;
 
-import com.lufilt.api.common.error.ErrorCode;
 import com.lufilt.messaging.testing.ServiceTestProperties;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,16 +9,14 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
-import java.io.UnsupportedEncodingException;
-
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * API_DOCS_ENABLED=true일 때 문서가 열리고 오류 코드 전체가 들어가는지 확인
+ * 운영과 같은 기본값(API_DOCS_ENABLED 없음)이면 문서 주소가 열리지 않는지 확인
  */
-@SpringBootTest(properties = "API_DOCS_ENABLED=true")
+@SpringBootTest
 @AutoConfigureMockMvc
-class OpenApiDocsTest {
+class OpenApiDisabledTest {
 
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) {
@@ -30,13 +27,8 @@ class OpenApiDocsTest {
     MockMvcTester mvc;
 
     @Test
-    void 문서에_오류코드_전체를_들여보낸다() throws UnsupportedEncodingException {
-        var result = mvc.get().uri("/v3/api-docs").exchange();
-
-        assertThat(result).hasStatusOk();
-        var body = result.getResponse().getContentAsString();
-        for (var code : ErrorCode.values()) {
-            assertThat(body).as(code.name()).contains(code.name());
-        }
+    void 기본값이면_문서는_열리지_않는다() {
+        assertThat(mvc.get().uri("/v3/api-docs").exchange()).hasStatus4xxClientError();
+        assertThat(mvc.get().uri("/swagger-ui/index.html").exchange()).hasStatus4xxClientError();
     }
 }

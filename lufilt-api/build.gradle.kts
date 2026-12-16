@@ -18,6 +18,9 @@ dependencies {
     implementation(libs.spring.boot.starter.jdbc)
     implementation(libs.spring.boot.starter.data.jpa)
     implementation(libs.springdoc.openapi.starter.webmvc.ui)
+    implementation(libs.spring.boot.starter.security)
+    implementation(libs.spring.boot.starter.security.oauth2.resource.server)   // Bearer JWT 검증(회원 묶음에서 연결)
+    implementation(libs.spring.boot.starter.security.oauth2.client)            // 소셜 로그인(회원 묶음에서 연결)
     implementation(libs.spring.boot.starter.kafka)
     implementation(libs.spring.boot.starter.validation)
     implementation(libs.spring.boot.micrometer.tracing.opentelemetry)   // 로그와 호출에 traceId
@@ -40,6 +43,7 @@ dependencies {
     testAnnotationProcessor(libs.lombok)
 
     testImplementation(libs.spring.boot.starter.webmvc.test)
+    testImplementation(libs.spring.boot.starter.security.test)
     testImplementation(libs.archunit.junit6)
     testImplementation(testFixtures(project(":db")))   // 마이그레이션한 PG18과 서비스 로그인 계정
     testImplementation(testFixtures(project(":lufilt-messaging")))   // 테스트 Kafka, 서비스 테스트 속성, 왕복 테스트

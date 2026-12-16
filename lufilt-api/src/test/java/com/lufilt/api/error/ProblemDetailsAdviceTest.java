@@ -1,10 +1,8 @@
-package com.lufilt.api.common.web;
+package com.lufilt.api.error;
 
-import com.lufilt.api.common.error.ErrorCode;
-import com.lufilt.api.common.error.LufiltException;
-import com.lufilt.api.common.error.UpstreamReason;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
@@ -19,7 +17,9 @@ import org.springframework.web.context.request.async.AsyncRequestTimeoutExceptio
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/** 오류 응답 형식만 봄. 보안 필터는 SecurityConfig 테스트에서 따로 확인 */
 @WebMvcTest(controllers = ProblemDetailsAdviceTest.TestController.class)
+@AutoConfigureMockMvc(addFilters = false)
 @Import({ProblemDetailsAdvice.class, ProblemDetailsAdviceTest.TestController.class})
 class ProblemDetailsAdviceTest {
 

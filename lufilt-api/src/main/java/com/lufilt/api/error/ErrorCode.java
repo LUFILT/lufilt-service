@@ -1,4 +1,4 @@
-package com.lufilt.api.common.error;
+package com.lufilt.api.error;
 
 /**
  * API 오류 코드와 HTTP 상태. 응답의 {@code code} 필드에 이름이 그대로 나간다.

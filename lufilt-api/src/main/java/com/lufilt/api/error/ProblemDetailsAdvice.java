@@ -1,7 +1,5 @@
-package com.lufilt.api.common.web;
+package com.lufilt.api.error;
 
-import com.lufilt.api.common.error.ErrorCode;
-import com.lufilt.api.common.error.LufiltException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;

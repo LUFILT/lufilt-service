@@ -24,6 +24,11 @@ resilience4j-retry = { module = "io.github.resilience4j:resilience4j-retry" }
 resilience4j-spring-boot4 = { module = "io.github.resilience4j:resilience4j-spring-boot4" }
 jakarta-validation-api = { module = "jakarta.validation:jakarta.validation-api" }
 lombok = { module = "org.projectlombok:lombok" }
+# 인증, 인가(api). JWT 검증과 소셜 로그인(설계 2.3)
+spring-boot-starter-security = { module = "org.springframework.boot:spring-boot-starter-security" }
+spring-boot-starter-security-oauth2-resource-server = { module = "org.springframework.boot:spring-boot-starter-security-oauth2-resource-server" }
+spring-boot-starter-security-oauth2-client = { module = "org.springframework.boot:spring-boot-starter-security-oauth2-client" }
+spring-boot-starter-security-test = { module = "org.springframework.boot:spring-boot-starter-security-test" }
 spring-boot-starter-webmvc = { module = "org.springframework.boot:spring-boot-starter-webmvc" }
 spring-boot-starter-actuator = { module = "org.springframework.boot:spring-boot-starter-actuator" }
 spring-boot-starter-jdbc = { module = "org.springframework.boot:spring-boot-starter-jdbc" }

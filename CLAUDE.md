@@ -15,7 +15,8 @@
 
 ## 기본 구성
 - 기본 구성은 기능 이슈와 상관없이 처음부터 모두 넣어 둠. 직접 만들기 전에 표준 라이브러리, 스프링 기능으로 되는지 먼저 확인
-- 두 서비스 공통: web(webmvc), actuator, validation, data-jpa, jdbc, kafka, OpenFeign + feign-micrometer, Resilience4j, 추적(micrometer tracing + OpenTelemetry bridge), configuration-processor, Lombok, postgresql
+- 두 서비스 공통: web(webmvc), actuator, validation, data-jpa, jdbc, kafka, OpenFeign + feign-micrometer, Resilience4j(retry 포함), 추적(micrometer tracing + OpenTelemetry bridge), configuration-processor, Lombok, postgresql
+- lufilt-api만: security, OAuth2 resource server(JWT 검증), OAuth2 client(소셜 로그인)
 - 버전은 `gradle/libs.versions.toml`에서만 정함. 스프링 계열은 Spring Boot BOM, OpenFeign과 Resilience4j는 Spring Cloud BOM
 - `annotationProcessor` 경로는 `implementation`의 BOM을 물려받지 않아 `platform(...)`을 따로 붙임
 
@@ -29,6 +30,13 @@
 | application | Service(트랜잭션, 유스케이스), `JpaRepository` 상속 Repository, JdbcClient Repository 인터페이스 | |
 | domain | 엔티티(`@Entity`)와 도메인 규칙 | 스프링 사용(`jakarta.persistence`만 허용) |
 | infra | JdbcClient Repository 구현, OpenFeign 클라이언트, Kafka, Redis, 스케줄러 | |
+
+- 폴더를 열면 무엇만 있는지 보이게 둠
+  - 예외는 그 계층의 `exception` 하위 패키지(예: `round.application.exception`), 요청과 응답 DTO는 `web/dto`
+  - 그 밖의 종류는 이름(`~Repository`, `~Client`, `~Result`, `~Config`, `~Properties`)으로 구분. 한 폴더에 10개가 넘으면 같은 종류끼리 하위 폴더로 나눔
+- 업무 기능이 아닌 서비스 전체 기능은 기능 이름 패키지에 둠(계층 없음): api의 `error`(오류 응답), `security`, `apidoc`, 두 서비스의 `time`
+  - `common`, `util`처럼 기능을 말하지 않는 이름은 쓰지 않음
+  - 외부 API 호출의 결과(`FetchResult`)와 실패(`ExternalApiException`, `ResourceUnavailableException`)는 플랫폼 공통이라 수집 기능(`round.application`)에 둠
 
 ## DB 접근
 | 상황 | 쓰는 것 |
@@ -64,7 +72,7 @@
 
 ## 시간
 - UTC로 통일(JVM 기본 시간대, DB 세션, 로그). main()에서 `LufiltTime.useUtcAsDefault()`, 테스트 JVM은 `-Duser.timezone=UTC`
-- 업무 시간대(Asia/Seoul)는 각 서비스 `common.time.LufiltTime`의 `BUSINESS_ZONE`(애너테이션엔 `BUSINESS_ZONE_ID`)으로만 씀
+- 업무 시간대(Asia/Seoul)는 각 서비스 `time.LufiltTime`의 `BUSINESS_ZONE`(애너테이션엔 `BUSINESS_ZONE_ID`)으로만 씀
 - KST 기준 `@Scheduled` cron은 `zone = LufiltTime.BUSINESS_ZONE_ID`를 씀(안 쓰면 UTC로 해석됨)
 - 인자 없는 `LocalDate.now()`, `LocalDateTime.now()` 금지(`ArchitectureTest`가 검사)
 - API 응답 시각은 +09:00으로 바꿔 내보냄. 변환은 한 곳에서 하고 테스트로 확인

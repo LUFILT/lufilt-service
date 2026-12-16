@@ -1,4 +1,4 @@
-package com.lufilt.api.common.error;
+package com.lufilt.api.error;
 
 import lombok.NonNull;
 import java.util.Optional;

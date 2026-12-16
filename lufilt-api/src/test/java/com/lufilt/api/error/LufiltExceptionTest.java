@@ -1,4 +1,4 @@
-package com.lufilt.api.common.error;
+package com.lufilt.api.error;
 
 import org.junit.jupiter.api.Test;
 
