@@ -1,4 +1,5 @@
-# Windows에서 커밋해도 리눅스 CI가 gradlew를 실행할 수 있게 줄바꿈을 고정
+# 줄바꿈은 LF로 통일. 윈도우 IDE에서 저장해도 저장소에는 LF로 들어가고, 리눅스 CI가 gradlew를 실행할 수 있음
+* text=auto eol=lf
 /gradlew        text eol=lf
 *.sh            text eol=lf
 *.bat           text eol=crlf
