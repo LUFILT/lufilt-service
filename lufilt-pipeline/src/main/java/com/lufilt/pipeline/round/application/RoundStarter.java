@@ -4,8 +4,8 @@ import com.lufilt.pipeline.round.domain.CollectionException;
 import com.lufilt.pipeline.round.domain.ErrorClass;
 import com.lufilt.pipeline.round.domain.Round;
 import com.lufilt.pipeline.round.domain.RunStatus;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
@@ -22,10 +22,10 @@ import java.util.concurrent.Executor;
  * 같은 회차를 다시 시작하면 작업을 다시 돌리지 않는다(쿼터 이중 사용 방지).
  * 설계: docs/design/arch-1.4-round-flow.md
  */
+@Slf4j
 @Service
+@RequiredArgsConstructor
 public class RoundStarter {
-
-    private static final Logger log = LoggerFactory.getLogger(RoundStarter.class);
 
     /** 이보다 오래 RUNNING인 회차 작업은 Pod가 죽은 것으로 봄 */
     static final Duration STALE_AFTER = Duration.ofMinutes(15);
@@ -34,20 +34,10 @@ public class RoundStarter {
     private final CollectionRunRepository collectionRuns;
     private final List<RoundCollectionJob> jobs;
     private final RoundJobProperties properties;
+    /** 작업끼리 서로 막지 않게 따로 실행(infra의 roundJobExecutor) */
+    @Qualifier("roundJobExecutor")
     private final Executor executor;
     private final Clock clock;
-
-    /** @param executor 작업끼리 서로 막지 않게 따로 실행(infra의 roundJobExecutor) */
-    public RoundStarter(RoundRunRepository roundRuns, CollectionRunRepository collectionRuns,
-                        List<RoundCollectionJob> jobs, RoundJobProperties properties,
-                        @Qualifier("roundJobExecutor") Executor executor, Clock clock) {
-        this.roundRuns = roundRuns;
-        this.collectionRuns = collectionRuns;
-        this.jobs = jobs;
-        this.properties = properties;
-        this.executor = executor;
-        this.clock = clock;
-    }
 
     /**
      * 지금 시각이 속한 회차를 시작한다

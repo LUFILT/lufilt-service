@@ -7,7 +7,6 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
-import java.util.Objects;
 import java.util.UUID;
 
 /** outbox_event를 JdbcClient로 다룸 */
@@ -17,7 +16,7 @@ public class JdbcOutboxRepository implements OutboxRepository {
     private final String schema;
 
     public JdbcOutboxRepository(JdbcClient jdbc, String schema) {
-        this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
+        this.jdbc = jdbc;
         this.schema = OutboxSchemas.requireValid(schema);
     }
 

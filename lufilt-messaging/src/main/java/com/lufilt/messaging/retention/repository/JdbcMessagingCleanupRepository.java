@@ -5,7 +5,6 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 
 import java.time.Duration;
 import java.util.List;
-import java.util.Objects;
 
 /**
  * 보관 기한 지난 행을 지움.
@@ -17,7 +16,7 @@ public class JdbcMessagingCleanupRepository implements MessagingCleanupRepositor
     private final String schema;
 
     public JdbcMessagingCleanupRepository(JdbcClient jdbc, String schema) {
-        this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
+        this.jdbc = jdbc;
         this.schema = OutboxSchemas.requireValid(schema);
     }
 

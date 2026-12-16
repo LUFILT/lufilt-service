@@ -2,6 +2,7 @@ package com.lufilt.pipeline.round.infra;
 
 import com.lufilt.pipeline.round.application.RoundRunRepository;
 import com.lufilt.pipeline.round.domain.Round;
+import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -9,13 +10,10 @@ import java.sql.Timestamp;
 
 /** collection.round_run */
 @Repository
+@RequiredArgsConstructor
 class JdbcRoundRunRepository implements RoundRunRepository {
 
     private final JdbcClient jdbc;
-
-    JdbcRoundRunRepository(JdbcClient jdbc) {
-        this.jdbc = jdbc;
-    }
 
     @Override
     public boolean createIfAbsent(Round round) {

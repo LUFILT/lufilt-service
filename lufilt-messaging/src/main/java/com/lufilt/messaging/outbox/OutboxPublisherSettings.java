@@ -1,7 +1,6 @@
 package com.lufilt.messaging.outbox;
 
 import java.time.Duration;
-import java.util.Objects;
 
 /**
  * @param batchSize       한 번에 선점할 행 수
@@ -16,7 +15,5 @@ public record OutboxPublisherSettings(int batchSize, Duration pollInterval, Dura
         if (batchSize < 1) {
             throw new IllegalArgumentException("batchSize는 1 이상");
         }
-        Objects.requireNonNull(pollInterval, "pollInterval");
-        Objects.requireNonNull(shutdownTimeout, "shutdownTimeout");
     }
 }

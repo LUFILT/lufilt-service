@@ -1,8 +1,8 @@
 package com.lufilt.messaging.pg;
 
+import lombok.NonNull;
+import lombok.extern.slf4j.Slf4j;
 import org.postgresql.PGConnection;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.context.SmartLifecycle;
 
 import javax.sql.DataSource;
@@ -12,7 +12,6 @@ import java.time.Duration;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -26,12 +25,12 @@ import java.util.regex.Pattern;
  * 처리기는 알림 스레드에서 호출되므로 짧게 끝내야 한다(무거운 일은 다른 스레드로 넘김).
  * 스프링 빈 애너테이션이 없으므로 서비스 설정에서 빈으로 등록한다(SmartLifecycle로 시작, 종료).
  */
+@Slf4j
 public class PgNotificationListener implements SmartLifecycle {
 
     /** 발행기 등 처리기를 등록하는 구성 요소(OutboxPublisher.PHASE)보다 먼저 시작하고 나중에 끝남 */
     public static final int PHASE = SmartLifecycle.DEFAULT_PHASE - 2048;
 
-    private static final Logger log = LoggerFactory.getLogger(PgNotificationListener.class);
     private static final Pattern CHANNEL = Pattern.compile("[a-z_][a-z0-9_]*");
     private static final Duration WAIT = Duration.ofSeconds(1);
 
@@ -48,16 +47,15 @@ public class PgNotificationListener implements SmartLifecycle {
      * @param reconnectDelay 연결이 끊겼을 때 다시 붙기 전 대기
      */
     public PgNotificationListener(DataSource dataSource, Duration reconnectDelay) {
-        this.dataSource = Objects.requireNonNull(dataSource, "dataSource");
-        this.reconnectDelay = Objects.requireNonNull(reconnectDelay, "reconnectDelay");
+        this.dataSource = dataSource;
+        this.reconnectDelay = reconnectDelay;
     }
 
     /** 채널 처리기를 등록한다. 실행 중에 등록해도 다음 대기 주기(최대 1초)에 LISTEN 한다 */
-    public void subscribe(String channel, Runnable handler) {
+    public void subscribe(String channel, @NonNull Runnable handler) {
         if (!CHANNEL.matcher(channel).matches()) {
             throw new IllegalArgumentException("채널 이름 형식이 아님: " + channel);
         }
-        Objects.requireNonNull(handler, "handler");
         handlers.computeIfAbsent(channel, c -> new CopyOnWriteArrayList<>()).add(handler);
     }
 

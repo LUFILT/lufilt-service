@@ -7,8 +7,11 @@ import com.tngtech.archunit.lang.ArchRule;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Objects;
+import java.util.function.Supplier;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noMethods;
 
 /**
  * 구조 규칙(설계 1.10). 계층 의존 방향: web, infra → application → domain. 시간대 없는 현재 날짜, 시각 금지.
@@ -49,4 +52,27 @@ class ArchitectureTest {
             .should().callMethod(LocalDate.class, "now")
             .orShould().callMethod(LocalDateTime.class, "now")
             .because("JVM 시간대(UTC)로 날짜가 정함. LufiltTime.BUSINESS_ZONE을 넘길 것");
+
+    /** 설정값은 @ConfigurationProperties record로 받음(@Value 금지) */
+    @ArchTest
+    static final ArchRule no_value_injection = noClasses()
+            .should().dependOnClassesThat().haveFullyQualifiedName("org.springframework.beans.factory.annotation.Value")
+            .because("설정값은 @ConfigurationProperties record로 받음");
+
+    /** 주입받는 빈에 null 검사를 쓰지 않음. 업무 인자는 Lombok @NonNull */
+    @ArchTest
+    static final ArchRule no_require_non_null = noClasses()
+            // 인자 하나짜리는 javac가 메서드 참조(obj::m)에 스스로 넣으므로 검사하지 않음
+            .should().callMethod(Objects.class, "requireNonNull", Object.class, String.class)
+            .orShould().callMethod(Objects.class, "requireNonNull", Object.class, Supplier.class)
+            .because("빈 주입은 null이 오지 않고, 업무 인자는 Lombok @NonNull로 검사함");
+
+    /** 엔티티 상태는 의미 있는 메서드로만 바꿈(Lombok @Setter, @Data 금지) */
+    @ArchTest
+    static final ArchRule no_entity_setters = noMethods()
+            .that().areDeclaredInClassesThat().areAnnotatedWith("jakarta.persistence.Entity")
+            .and().haveNameStartingWith("set")
+            .should().bePublic()
+            .allowEmptyShould(true)
+            .because("엔티티에 @Setter, @Data를 쓰지 않음");
 }

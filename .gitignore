@@ -15,6 +15,7 @@
 !/LICENSE
 !/settings.gradle.kts
 !/build.gradle.kts
+!/lombok.config
 !/gradle.properties
 !/gradle/
 !/gradlew

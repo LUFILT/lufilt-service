@@ -2,8 +2,7 @@ package com.lufilt.api.common.web;
 
 import com.lufilt.api.common.error.ErrorCode;
 import com.lufilt.api.common.error.LufiltException;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
@@ -20,12 +19,11 @@ import java.util.Optional;
  * 설계: docs/design/api-1-2-common-errors.md
  */
 @RestControllerAdvice
+@Slf4j
 public class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
 
     static final String CODE = "code";
     static final String REASON_CODE = "reasonCode";
-
-    private static final Logger log = LoggerFactory.getLogger(ProblemDetailsAdvice.class);
 
     @ExceptionHandler(LufiltException.class)
     ResponseEntity<ProblemDetail> handleLufilt(LufiltException e) {
