@@ -13,6 +13,12 @@
 - 서비스 모듈끼리 의존하지 않음. 공통 코드는 `lufilt-messaging`만(테스트의 `testFixtures(project(":db"))`는 예외)
 - 서비스마다 따로 둠: 토픽 이름, 오류 코드, `LufiltTime`, 구조 규칙(`ArchitectureTest`), DB와 JPA 설정
 
+## 기본 구성
+- 기본 구성은 기능 이슈와 상관없이 처음부터 모두 넣어 둠. 직접 만들기 전에 표준 라이브러리, 스프링 기능으로 되는지 먼저 확인
+- 두 서비스 공통: web(webmvc), actuator, validation, data-jpa, jdbc, kafka, OpenFeign + feign-micrometer, Resilience4j, 추적(micrometer tracing + OpenTelemetry bridge), configuration-processor, Lombok, postgresql
+- 버전은 `gradle/libs.versions.toml`에서만 정함. 스프링 계열은 Spring Boot BOM, OpenFeign과 Resilience4j는 Spring Cloud BOM
+- `annotationProcessor` 경로는 `implementation`의 BOM을 물려받지 않아 `platform(...)`을 따로 붙임
+
 ## 계층
 - 패키지: `com.lufilt.<서비스>.<기능>.{web,application,domain,infra}`
 - 의존 방향: web과 infra는 application을, application은 domain을 씀(`ArchitectureTest`가 검사)
@@ -66,9 +72,10 @@
 ## 비밀값과 로그
 - API 키, 비밀값은 코드, 커밋, 로그, 출력 어디에도 남기지 않음. 다른 모든 규칙보다 우선
   - 값은 환경 변수로만 받음. 설정 파일엔 `${YOUTUBE_API_KEY}` 같은 자리 표시만
-  - 비밀값을 담는 record, 클래스는 `toString()`을 재정의해 숨김(record 기본 toString은 값을 그대로 출력)
+  - 비밀값 필드에는 `@ToString.Exclude`(record 기본 toString은 값을 그대로 출력)
   - 확인이 필요하면 값 대신 존재 여부만 봄
-- 로그는 모두 남김(JSON, `traceId`, `eventId`). 비밀값만 `****`로 가림
+- 로그는 모두 남김. JSON은 `logging.structured.format.console: logstash`, `traceId`는 추적이 MDC에 넣음(직접 MDC를 다루지 않음). 비밀값만 `****`로 가림
+- Kafka 발행과 소비, Feign 호출은 observation으로 traceId를 이어 붙임
   - 예) 외부 API 호출: URL, 상태 코드, 소요 시간은 남기고 `key=`, `Authorization` 값은 가림
 
 ## 테스트
@@ -78,9 +85,33 @@
 
 ## 코드 스타일
 - 본 코드에서 `var` 금지(테스트는 허용)
-- 설정값은 `@ConfigurationProperties` record를 생성자로 받음(`@Value` 금지). 기본값은 `@DefaultValue`, 검증은 compact 생성자
+- 설정값은 `@ConfigurationProperties` record로 받음(`@Value` 금지). 기본값은 `@DefaultValue`
+- 설정 검증은 `@Validated`와 검증 애너테이션(`@NotBlank`, `@Positive`, `@DurationMin` 등). 여러 필드를 함께 보는 규칙만 compact 생성자
 - 빈 등록은 `@Bean`보다 `@Component` 계열
-- 생성자는 필드 대입만 함. 검증, 계산은 메서드로 뺌(설정 record의 compact 생성자 검증은 예외)
+- 주입받는 빈에 null 검사를 쓰지 않음(`Objects.requireNonNull` 금지). 업무 인자의 null 검사는 Lombok `@NonNull`
+- 생성자는 필드 대입만 함. 검증, 계산은 메서드로 뺌
+
+### Lombok
+| 대상 | 쓰는 것 | 쓰지 않는 것 |
+|---|---|---|
+| 빈(Service, Repository 구현 등) | `@RequiredArgsConstructor`(`@Qualifier`는 필드에, lombok.config가 옮김), `@Slf4j` | 손으로 쓴 대입 생성자, `LoggerFactory.getLogger` |
+| 엔티티 | `@Getter`, `@NoArgsConstructor(access = AccessLevel.PROTECTED)`, ID를 뺀 생성자에 `@Builder` | `@Setter`, `@Data`, `@ToString`, `@EqualsAndHashCode`, 클래스에 `@Builder`, `@AllArgsConstructor` |
+| record | 비밀값 필드에 `@ToString.Exclude`, 인자가 많으면 `@Builder` | getter, toString을 손으로 씀 |
+
+### 이름
+| 역할 | 형식 | 예 |
+|---|---|---|
+| API 요청 | `~Request` | `CreateUserRequest` |
+| API 응답 | `~Response` | `UserResponse` |
+| 데이터 전달 | `~Dto` | `UserDto` |
+| 설정값 바인딩 | `~Properties` | `YouTubeProperties` |
+| 이벤트 | `~Event` | `VideoCollectedEvent` |
+| 명령 | `~Command` | `CollectVideoCommand` |
+| 조회 조건 | `~Query` | `TrendSearchQuery` |
+| 처리 결과 | `~Result` | `AnalysisResult` |
+| 값 객체 | 도메인 명사 | `Money`, `Email`, `VideoId` |
+| 외부 API 응답 | `~Response` | `YouTubeVideoResponse` |
+
 - Repository의 SQL은 필드로 미리 만들지 않고 해당 메서드 안에 바로 씀
 - 패키지, 모듈 이름은 명사
 - 주석, 커밋, PR 글에 가운뎃점을 쓰지 않음(쉼표로)
