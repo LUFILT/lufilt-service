@@ -42,4 +42,15 @@ public class JdbcRawPayloadRepository implements RawPayloadRepository {
                 .param("payloadId", payloadId)
                 .update();
     }
+
+    @Override
+    public void markPublished(UUID payloadId, Instant publishedAt) {
+        jdbc.sql("""
+                        UPDATE collection.raw_payload
+                           SET status = 'PUBLISHED', published_at = :publishedAt
+                         WHERE payload_id = :payloadId AND status = 'STORED'""")
+                .param("publishedAt", Timestamp.from(publishedAt))
+                .param("payloadId", payloadId)
+                .update();
+    }
 }

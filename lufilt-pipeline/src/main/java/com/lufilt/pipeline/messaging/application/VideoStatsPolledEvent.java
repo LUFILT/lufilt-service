@@ -8,5 +8,4 @@ import java.time.Instant;
  * collection.video-stats-polled.v1의 data(YouTube만)
  */
 public record VideoStatsPolledEvent(Platform platform, String externalId, Instant collectedAt, String categoryId,
-                                    Integer chartRank, Long viewCount, Long likeCount, Long commentCount) {
-}
+                                    Integer chartRank, Long viewCount, Long likeCount, Long commentCount) implements CollectedEvent {}

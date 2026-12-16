@@ -11,5 +11,6 @@ public record ItemCollectedEvent(Platform platform, String externalId, Instant c
                                  String title, String description, String caption,
                                  String channelId, String channelTitle, String categoryId,
                                  Boolean hasPaidProductPlacement, String mediaType,
-                                 Long likeCount, Long commentCount, boolean backfill) {
+                                 Long likeCount, Long commentCount, boolean backfill)
+        implements CollectedEvent {
 }

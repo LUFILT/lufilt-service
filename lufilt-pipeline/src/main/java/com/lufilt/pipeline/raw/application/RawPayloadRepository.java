@@ -16,4 +16,6 @@ public interface RawPayloadRepository {
     /** pending -> stored */
     void markStored(UUID payloadId);
 
+    /** STORED → PUBLISHED. 페이지 항목이 모두 브로커 ACK를 받은 뒤 부름 */
+    void markPublished(UUID payloadId, Instant publishedAt);
 }

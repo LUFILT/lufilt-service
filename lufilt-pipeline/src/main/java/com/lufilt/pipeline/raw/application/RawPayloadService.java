@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Clock;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.HexFormat;
@@ -32,6 +33,7 @@ public class RawPayloadService {
     private final RawPayloadRepository payloads;
     private final RawObjectStore objects;
     private final RawPayloadProperties properties;
+    private final Clock clock;
 
     /** @return payload_id. 페이지 항목을 모두 발행한 뒤 PUBLISHED로 바꿀 때 씀 */
     public UUID store(UUID runId, int pageNo, Platform platform, FetchResult page, int itemCount) {
@@ -41,6 +43,11 @@ public class RawPayloadService {
         objects.put(objectKey, gzipped);
         payloads.markStored(payloadId);
         return payloadId;
+    }
+
+    /** 페이지 항목을 모두 발행해 ACK를 받은 뒤 부름. 발행이 실패하면 STORED로 남고 복구 작업이 다시 발행함(설계 1.5) */
+    public void markPublished(UUID payloadId) {
+        payloads.markPublished(payloadId, clock.instant());
     }
 
     private static byte[] gzip(byte[] body) {
