@@ -5,7 +5,6 @@ import com.lufilt.messaging.event.EventEnvelope;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.json.JsonMapper;
 
-import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
@@ -32,9 +31,9 @@ public class ProcessedEventHandler {
      */
     public ProcessedEventHandler(ProcessedEventRepository processedEvents, TransactionTemplate tx, JsonMapper json,
                                  String consumerGroup) {
-        this.processedEvents = Objects.requireNonNull(processedEvents, "processedEvents");
-        this.tx = Objects.requireNonNull(tx, "tx");
-        this.json = Objects.requireNonNull(json, "json");
+        this.processedEvents = processedEvents;
+        this.tx = tx;
+        this.json = json;
         this.consumerGroup = requireConsumerGroup(consumerGroup);
     }
 

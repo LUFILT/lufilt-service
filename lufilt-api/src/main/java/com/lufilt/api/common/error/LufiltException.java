@@ -1,6 +1,6 @@
 package com.lufilt.api.common.error;
 
-import java.util.Objects;
+import lombok.NonNull;
 import java.util.Optional;
 
 /**
@@ -24,9 +24,9 @@ public class LufiltException extends RuntimeException {
         this(errorCode, detail, null, cause);
     }
 
-    private LufiltException(ErrorCode errorCode, String detail, UpstreamReason upstreamReason, Throwable cause) {
-        super(detail != null ? detail : Objects.requireNonNull(errorCode, "errorCode").name(), cause);
-        this.errorCode = Objects.requireNonNull(errorCode, "errorCode");
+    private LufiltException(@NonNull ErrorCode errorCode, String detail, UpstreamReason upstreamReason, Throwable cause) {
+        super(detail != null ? detail : errorCode.name(), cause);
+        this.errorCode = errorCode;
         if (errorCode == ErrorCode.UPSTREAM_UNAVAILABLE && upstreamReason == null) {
             throw new IllegalArgumentException("UPSTREAM_UNAVAILABLE에는 upstreamReason이 필요함");
         }
@@ -34,8 +34,8 @@ public class LufiltException extends RuntimeException {
     }
 
     /** 503 UPSTREAM_UNAVAILABLE. reasonCode가 꼭 있어야 해서 이 메서드로만 만든다. */
-    public static LufiltException upstreamUnavailable(UpstreamReason reason, String detail, Throwable cause) {
-        return new LufiltException(ErrorCode.UPSTREAM_UNAVAILABLE, detail, Objects.requireNonNull(reason, "reason"), cause);
+    public static LufiltException upstreamUnavailable(@NonNull UpstreamReason reason, String detail, Throwable cause) {
+        return new LufiltException(ErrorCode.UPSTREAM_UNAVAILABLE, detail, reason, cause);
     }
 
     public ErrorCode errorCode() {

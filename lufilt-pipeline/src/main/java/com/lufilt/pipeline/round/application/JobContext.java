@@ -2,6 +2,8 @@ package com.lufilt.pipeline.round.application;
 
 import com.lufilt.pipeline.round.domain.Round;
 
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import java.time.LocalDate;
 import java.util.UUID;
 
@@ -10,19 +12,13 @@ import java.util.UUID;
  * runId는 원본 페이지(raw_payload.run_id)가 참조하고, 페이지마다 {@link #addPage}로 건수, 쿼터 비용을 바로 기록한다
  * (작업이 중간에 죽어도 그때까지 쓴 쿼터가 남음).
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public final class JobContext {
 
     private final UUID runId;
     private final Round round;
     private final LocalDate quotaDay;
     private final CollectionRunRepository collectionRuns;
-
-    JobContext(UUID runId, Round round, LocalDate quotaDay, CollectionRunRepository collectionRuns) {
-        this.runId = runId;
-        this.round = round;
-        this.quotaDay = quotaDay;
-        this.collectionRuns = collectionRuns;
-    }
 
     public UUID runId() {
         return runId;

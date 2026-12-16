@@ -3,7 +3,6 @@ package com.lufilt.messaging.consumer.repository;
 import com.lufilt.messaging.outbox.OutboxSchemas;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -14,7 +13,7 @@ public class JdbcProcessedEventRepository implements ProcessedEventRepository {
     private final String schema;
 
     public JdbcProcessedEventRepository(JdbcClient jdbc, String schema) {
-        this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
+        this.jdbc = jdbc;
         this.schema = OutboxSchemas.requireValid(schema);
     }
 

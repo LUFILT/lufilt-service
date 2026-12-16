@@ -4,9 +4,23 @@ spring-boot = "4.2.0"
 springdoc = "3.2.1"
 archunit = "1.5.1"
 shedlock = "7.12.0"
+spring-cloud = "2026.0.0"
+wiremock = "3.13.2"
 
 [libraries]
 spring-boot-dependencies = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
+# OpenFeign, Resilience4j 버전은 Spring Cloud BOM이 정함(설계 arch-1.10)
+spring-cloud-dependencies = { module = "org.springframework.cloud:spring-cloud-dependencies", version.ref = "spring-cloud" }
+# 서비스 기본 구성: 검증, 설정 메타데이터, 추적(traceId), 외부, 내부 API 호출과 장애 격리, Lombok
+spring-boot-starter-validation = { module = "org.springframework.boot:spring-boot-starter-validation" }
+spring-boot-configuration-processor = { module = "org.springframework.boot:spring-boot-configuration-processor" }
+spring-boot-micrometer-tracing-opentelemetry = { module = "org.springframework.boot:spring-boot-micrometer-tracing-opentelemetry" }
+micrometer-tracing-bridge-otel = { module = "io.micrometer:micrometer-tracing-bridge-otel" }
+spring-cloud-starter-openfeign = { module = "org.springframework.cloud:spring-cloud-starter-openfeign" }
+feign-micrometer = { module = "io.github.openfeign:feign-micrometer" }
+spring-cloud-starter-circuitbreaker-resilience4j = { module = "org.springframework.cloud:spring-cloud-starter-circuitbreaker-resilience4j" }
+jakarta-validation-api = { module = "jakarta.validation:jakarta.validation-api" }
+lombok = { module = "org.projectlombok:lombok" }
 spring-boot-starter-webmvc = { module = "org.springframework.boot:spring-boot-starter-webmvc" }
 spring-boot-starter-actuator = { module = "org.springframework.boot:spring-boot-starter-actuator" }
 spring-boot-starter-jdbc = { module = "org.springframework.boot:spring-boot-starter-jdbc" }
@@ -34,6 +48,9 @@ assertj-core = { module = "org.assertj:assertj-core" }
 # 스케줄 중복 실행 방지(설계 arch-1.3). 잠금 표는 서비스 스키마의 shedlock
 shedlock-spring = { module = "net.javacrumbs.shedlock:shedlock-spring", version.ref = "shedlock" }
 shedlock-provider-jdbc-template = { module = "net.javacrumbs.shedlock:shedlock-provider-jdbc-template", version.ref = "shedlock" }
+
+# 외부 API 가짜 서버(테스트). standalone은 Jetty, Jackson을 내부 패키지로 숨겨 Spring Boot와 충돌하지 않음
+wiremock-standalone = { module = "org.wiremock:wiremock-standalone", version.ref = "wiremock" }
 
 [plugins]
 spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }

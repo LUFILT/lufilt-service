@@ -2,9 +2,8 @@ package com.lufilt.messaging.outbox;
 
 import com.lufilt.messaging.outbox.repository.OutboxRepository;
 import com.lufilt.messaging.pg.PgNotificationListener;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.producer.ProducerConfig;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.kafka.core.KafkaTemplate;
 
@@ -26,6 +25,7 @@ import java.util.concurrent.*;
  * DB 작업은 {@link OutboxRepository}가 맡음.
  * 스프링 빈 애너테이션이 없으므로 서비스 설정에서 빈으로 등록한다(SmartLifecycle로 시작, 종료).
  */
+@Slf4j
 public class OutboxPublisher implements SmartLifecycle {
 
     /**
@@ -38,8 +38,6 @@ public class OutboxPublisher implements SmartLifecycle {
     static final Duration LEASE_MARGIN = Duration.ofSeconds(10);
     /** 프로듀서 delivery.timeout.ms 기본값 */
     static final Duration DEFAULT_DELIVERY_TIMEOUT = Duration.ofMillis(120_000);
-
-    private static final Logger log = LoggerFactory.getLogger(OutboxPublisher.class);
 
     private final OutboxRepository outbox;
     private final KafkaTemplate<String, String> kafka;
@@ -65,12 +63,12 @@ public class OutboxPublisher implements SmartLifecycle {
      */
     public OutboxPublisher(OutboxRepository outbox, KafkaTemplate<String, String> kafka, PgNotificationListener listener,
                            String instanceId, OutboxPublisherSettings settings) {
-        this.outbox = Objects.requireNonNull(outbox, "outbox");
-        this.kafka = Objects.requireNonNull(kafka, "kafka");
-        this.listener = Objects.requireNonNull(listener, "listener");
+        this.outbox = outbox;
+        this.kafka = kafka;
+        this.listener = listener;
         this.schema = outbox.schema();
         this.instanceId = requireInstanceId(instanceId);
-        this.settings = Objects.requireNonNull(settings, "settings");
+        this.settings = settings;
         this.lease = leaseOf(kafka);
     }
 

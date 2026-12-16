@@ -2,6 +2,7 @@ package com.lufilt.pipeline.round.infra;
 
 import com.lufilt.pipeline.round.application.RoundStarter;
 import com.lufilt.pipeline.common.time.LufiltTime;
+import lombok.RequiredArgsConstructor;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -11,13 +12,10 @@ import org.springframework.stereotype.Component;
  * 작업은 따로 실행되고 바로 돌아오므로 잠금은 짧다. 같은 회차를 두 번 시작해도 round_run이 한 행이라 작업은 한 번만 돈다.
  */
 @Component
+@RequiredArgsConstructor
 class RoundScheduler {
 
     private final RoundStarter starter;
-
-    RoundScheduler(RoundStarter starter) {
-        this.starter = starter;
-    }
 
     @Scheduled(cron = "0 0/15 * * * *", zone = LufiltTime.BUSINESS_ZONE_ID)
     @SchedulerLock(name = "round-start", lockAtLeastFor = "PT1M", lockAtMostFor = "PT10M")

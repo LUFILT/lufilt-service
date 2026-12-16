@@ -1,12 +1,13 @@
 package com.lufilt.messaging.config;
 
+import jakarta.validation.constraints.NotBlank;
+import org.springframework.validation.annotation.Validated;
 import com.lufilt.messaging.event.KafkaTopics;
 import com.lufilt.messaging.outbox.OutboxSchemas;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
 import java.time.Duration;
-import java.util.Objects;
 
 /**
  * 서비스 공통 메시징 설정(lufilt.messaging)
@@ -15,19 +16,18 @@ import java.util.Objects;
  * @param instanceName  발행기 선점 표시의 앞부분. 보통 Pod 이름
  * @param consumerGroup 멱등 소비 기록의 컨슈머 그룹
  */
+@Validated
 @ConfigurationProperties(prefix = "lufilt.messaging")
 public record MessagingProperties(
         String schema,
-        String instanceName,
-        String consumerGroup,
+        @NotBlank String instanceName,
+        @NotBlank String consumerGroup,
         @DefaultValue Outbox outbox,
         @DefaultValue Retry retry,
         @DefaultValue Retention retention) {
 
     public MessagingProperties {
         OutboxSchemas.requireValid(schema);
-        Objects.requireNonNull(instanceName, "lufilt.messaging.instance-name");
-        Objects.requireNonNull(consumerGroup, "lufilt.messaging.consumer-group");
     }
 
     /** outbox 발행기: 한 번에 선점할 행 수, 알림이 없을 때 확인 주기, 종료 때 ACK 대기 최대 시간 */

@@ -21,6 +21,11 @@ dependencies {
     compileOnly(libs.shedlock.spring)
     compileOnly(libs.shedlock.provider.jdbc.template)
     compileOnly(libs.spring.boot.jdbc)   // DataSourceProperties, @ConfigurationProperties
+    compileOnly(libs.jakarta.validation.api)   // 설정 검증 애너테이션. 검증 실행은 서비스의 validation 스타터가 함
+    compileOnly(libs.lombok)
+    annotationProcessor(platform(libs.spring.boot.dependencies))
+    annotationProcessor(libs.lombok)
+    annotationProcessor(libs.spring.boot.configuration.processor)   // lufilt.messaging 설정 자동 완성
     // 다른 모듈 테스트와 같이 쓰는 Kafka 컨테이너, 서비스 테스트 속성, 왕복 테스트
     // 공개 메서드에 드러나는 타입(DynamicPropertyRegistry)만 api
     testFixturesApi(platform(libs.spring.boot.dependencies))

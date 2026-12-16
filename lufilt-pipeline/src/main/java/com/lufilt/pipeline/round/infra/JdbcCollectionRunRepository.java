@@ -5,6 +5,7 @@ import com.lufilt.pipeline.round.domain.CollectionJob;
 import com.lufilt.pipeline.round.domain.ErrorClass;
 import com.lufilt.pipeline.round.domain.Platform;
 import com.lufilt.pipeline.round.domain.RunStatus;
+import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -15,13 +16,10 @@ import java.util.UUID;
 
 /** collection.collection_run. 트랜잭션 없이 문장마다 자동 커밋 */
 @Repository
+@RequiredArgsConstructor
 class JdbcCollectionRunRepository implements CollectionRunRepository {
 
     private final JdbcClient jdbc;
-
-    JdbcCollectionRunRepository(JdbcClient jdbc) {
-        this.jdbc = jdbc;
-    }
 
     @Override
     public UUID start(Instant roundAt, Platform platform, CollectionJob job, LocalDate quotaDay, Instant startedAt) {

@@ -5,6 +5,9 @@ spring:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
     admin:
       fail-fast: true   # 브로커에 붙지 못하면 토픽 없이 뜨지 않고 실패(설계 arch-1.5)
+    # 발행과 소비에 traceId를 이어 붙임(레코드 헤더로 전파)
+    template:
+      observation-enabled: true
     producer:
       acks: all
       properties:
@@ -14,6 +17,7 @@ spring:
       auto-offset-reset: earliest   # 새 그룹도 앞서 발행된 이벤트를 놓치지 않음
     listener:
       ack-mode: record   # 업무 트랜잭션 커밋 뒤 레코드마다 오프셋 커밋
+      observation-enabled: true
 
 lufilt:
   messaging:

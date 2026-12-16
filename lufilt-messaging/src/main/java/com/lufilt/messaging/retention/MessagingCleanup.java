@@ -1,16 +1,14 @@
 package com.lufilt.messaging.retention;
 
 import com.lufilt.messaging.retention.repository.MessagingCleanupRepository;
+import lombok.extern.slf4j.Slf4j;
 import net.javacrumbs.shedlock.core.LockProvider;
 import net.javacrumbs.shedlock.provider.jdbctemplate.JdbcTemplateLockProvider;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 
 import java.time.Duration;
-import java.util.Objects;
 import java.util.function.IntUnaryOperator;
 
 /**
@@ -18,13 +16,13 @@ import java.util.function.IntUnaryOperator;
  * 설계: docs/design/core-3.5-retention.md
  * n건씩 끊어 지우고, 지운 건수가 n보다 적으면 멈춘다. DB 작업은 {@link MessagingCleanupRepository}가 맡음.
  */
+@Slf4j
 public class MessagingCleanup {
 
     private final MessagingCleanupRepository cleanups;
     private final Duration outboxAge;
     private final Duration processedAge;
     private final int batchSize;
-    private static final Logger log = LoggerFactory.getLogger(MessagingCleanup.class);
 
     // 결과 건수
     public record Result(int outbox, int processed) {
@@ -36,9 +34,9 @@ public class MessagingCleanup {
      * @param batchSize    한 번(한 문장)에 지우는 최대 건수
      */
     public MessagingCleanup(MessagingCleanupRepository cleanups, Duration outboxAge, Duration processedAge, int batchSize) {
-        this.cleanups = Objects.requireNonNull(cleanups, "cleanups");
-        this.outboxAge = Objects.requireNonNull(outboxAge, "outboxAge");
-        this.processedAge = Objects.requireNonNull(processedAge, "processedAge");
+        this.cleanups = cleanups;
+        this.outboxAge = outboxAge;
+        this.processedAge = processedAge;
         this.batchSize = requireBatchSize(batchSize);
     }
 

@@ -28,6 +28,12 @@ spring:
       pool:
         size: 2
 
+# 로그는 JSON(Logstash 형식). traceId, spanId는 추적이 MDC에 넣어 자동으로 들어감
+logging:
+  structured:
+    format:
+      console: logstash
+
 lufilt:
   messaging:
     schema: account
