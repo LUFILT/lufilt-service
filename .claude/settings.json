@@ -42,5 +42,9 @@
       "Read(./**/*.key)",
       "Read(./docs/design/_export/**)"
     ]
+  },
+  "attribution": {
+    "commit": "",
+    "pr": ""
   }
 }
