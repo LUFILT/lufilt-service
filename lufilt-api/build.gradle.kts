@@ -25,6 +25,8 @@ dependencies {
     implementation(libs.spring.cloud.starter.openfeign)   // 외부 API와 내부 API 호출
     implementation(libs.feign.micrometer)                // Feign 호출에 traceId 전파
     implementation(libs.spring.cloud.starter.circuitbreaker.resilience4j)   // 서킷, 재시도, bulkhead(설계 1.11)
+    implementation(libs.resilience4j.retry)
+    implementation(libs.resilience4j.spring.boot4)
     implementation(libs.shedlock.spring)
     implementation(libs.shedlock.provider.jdbc.template)
     runtimeOnly(libs.postgresql)

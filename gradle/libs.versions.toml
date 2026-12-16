@@ -19,6 +19,9 @@ micrometer-tracing-bridge-otel = { module = "io.micrometer:micrometer-tracing-br
 spring-cloud-starter-openfeign = { module = "org.springframework.cloud:spring-cloud-starter-openfeign" }
 feign-micrometer = { module = "io.github.openfeign:feign-micrometer" }
 spring-cloud-starter-circuitbreaker-resilience4j = { module = "org.springframework.cloud:spring-cloud-starter-circuitbreaker-resilience4j" }
+# 스타터에 retry 모듈이 없어 따로 넣음. resilience4j.retry.instances.* 설정을 읽는 자동 설정
+resilience4j-retry = { module = "io.github.resilience4j:resilience4j-retry" }
+resilience4j-spring-boot4 = { module = "io.github.resilience4j:resilience4j-spring-boot4" }
 jakarta-validation-api = { module = "jakarta.validation:jakarta.validation-api" }
 lombok = { module = "org.projectlombok:lombok" }
 spring-boot-starter-webmvc = { module = "org.springframework.boot:spring-boot-starter-webmvc" }
