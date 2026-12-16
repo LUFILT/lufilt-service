@@ -35,12 +35,11 @@ public class YouTubeConfig {
     /** 재시도 대상은 5xx와 연결 실패, 시간 초과. 4xx는 오류 처리기가 바로 실패나 건너뜀으로 바꿈 */
     @Bean
     RetryTemplate youTubeRetryTemplate(YouTubeProperties properties) {
-        YouTubeProperties.Retry retry = properties.retry();
         RetryPolicy policy = RetryPolicy.builder()
                 .includes(HttpServerErrorException.class, ResourceAccessException.class)
-                .maxRetries(retry.maxRetries())
-                .delay(retry.delay())
-                .multiplier(retry.multiplier())
+                .maxRetries(properties.retry().maxRetries())
+                .delay(properties.retry().delay())
+                .multiplier(properties.retry().multiplier())
                 .build();
         return new RetryTemplate(policy);
     }

@@ -44,9 +44,8 @@ public class HttpYouTubeClient implements YouTubeClient {
 
     @Override
     public FetchResult chartVideos(String regionCode, String categoryId, String pageToken) {
-        YouTubeProperties.Request request = properties.request();
-        return fetch("videos", () -> api.getChartVideos(request.chartPart(), MOST_POPULAR, regionCode, categoryId,
-                request.maxResults(), pageToken));
+        return fetch("videos", () -> api.getChartVideos(properties.request().chartPart(), MOST_POPULAR,
+                regionCode, categoryId, properties.request().maxResults(), pageToken));
     }
 
     @Override
@@ -63,9 +62,8 @@ public class HttpYouTubeClient implements YouTubeClient {
 
     @Override
     public FetchResult playlistItems(String playlistId, String pageToken) {
-        YouTubeProperties.Request request = properties.request();
-        return fetch("playlistItems", () -> api.getPlaylistItems(request.playlistItemsPart(), playlistId,
-                request.maxResults(), pageToken));
+        return fetch("playlistItems", () -> api.getPlaylistItems(properties.request().playlistItemsPart(),
+                playlistId, properties.request().maxResults(), pageToken));
     }
 
     @Override

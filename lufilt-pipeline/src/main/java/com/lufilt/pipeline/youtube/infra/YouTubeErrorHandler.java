@@ -11,7 +11,6 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.client.ClientHttpResponse;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpServerErrorException;
-import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClient.ResponseSpec.ErrorHandler;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
@@ -119,14 +118,14 @@ public class YouTubeErrorHandler implements ErrorHandler {
             List<String> reasons = new ArrayList<>();
             if (response.error().details() != null) {
                 response.error().details().stream()
-                        .filter(YouTubeErrorResponse.Detail::isErrorInfo)
-                        .map(YouTubeErrorResponse.Detail::reason)
+                        .filter(detail -> detail.isErrorInfo())
+                        .map(detail -> detail.reason())
                         .filter(YouTubeErrorHandler::hasText)
                         .forEach(reasons::add);
             }
             if (response.error().errors() != null) {
                 response.error().errors().stream()
-                        .map(YouTubeErrorResponse.Item::reason)
+                        .map(error -> error.reason())
                         .filter(YouTubeErrorHandler::hasText)
                         .forEach(reasons::add);
             }

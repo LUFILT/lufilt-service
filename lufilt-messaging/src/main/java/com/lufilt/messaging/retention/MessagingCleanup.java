@@ -49,9 +49,6 @@ public class MessagingCleanup {
 
     /**
      * 서비스 스키마의 shedlock 표를 쓰는 잠금(시각은 DB 기준)
-     * @param jdbcTemplate
-     * @param schema
-     * @return
      */
     public static LockProvider lockProvider(JdbcTemplate jdbcTemplate, String schema) {
         return new JdbcTemplateLockProvider(JdbcTemplateLockProvider.Configuration.builder()
@@ -82,8 +79,6 @@ public class MessagingCleanup {
 
     /**
      * 문장마다 자동 커밋(한 번에 n건까지만 잠금, WAL). 지운 건수가 n보다 적으면 멈춤
-     * @param deleteBatch
-     * @return
      */
     private int deleteInBatches(IntUnaryOperator deleteBatch) {
         int total = 0;

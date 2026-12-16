@@ -9,14 +9,6 @@ import java.util.UUID;
 public interface RawPayloadRepository {
     /**
      * pending -> payload_id
-     * @param uuid
-     * @param pageNo
-     * @param objectKey
-     * @param sha256
-     * @param itemCount
-     * @param collectedAt
-     * @param expiresAt
-     * @return
      */
     UUID insertPending(UUID uuid, int pageNo, String objectKey, String sha256,
                        int itemCount, Instant collectedAt, Instant expiresAt);
