@@ -103,13 +103,6 @@ public class HttpYouTubeClient implements YouTubeClient {
         throw new IllegalStateException(failure);
     }
 
-        try {
-            JsonNode node = json.readTree(body);
-            return node.isObject() && node.has("kind");
-        } catch (JacksonException e) {
-            return false;
-        }
-    }
 
     private static String joinIds(List<String> ids) {
         if (ids.isEmpty() || ids.size() > MAX_IDS) {
