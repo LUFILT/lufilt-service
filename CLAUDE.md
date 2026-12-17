@@ -36,7 +36,7 @@
   - 그 밖의 종류는 이름(`~Repository`, `~Client`, `~Result`, `~Config`, `~Properties`)으로 구분. 한 폴더에 10개가 넘으면 같은 종류끼리 하위 폴더로 나눔
 - 업무 기능이 아닌 서비스 전체 기능은 기능 이름 패키지에 둠(계층 없음): api의 `error`(오류 응답), `security`, `apidoc`, 두 서비스의 `time`
   - `common`, `util`처럼 기능을 말하지 않는 이름은 쓰지 않음
-  - 외부 API 호출의 결과(`FetchResult`)와 실패(`ExternalApiException`, `ResourceUnavailableException`)는 플랫폼 공통이라 수집 기능(`round.application`)에 둠
+  - 외부 API 호출의 결과(`FetchOutcome`: 받음 `FetchResult`, 건너뜀 `FetchSkipped`)와 실패(`ExternalApiException`)는 플랫폼 공통이라 수집 기능(`round.application`)에 둠. 건너뜀은 정상 흐름이라 예외가 아니라 반환값
 
 ## DB 접근
 | 상황 | 쓰는 것 |
@@ -68,7 +68,7 @@
 ## 외부 API (HTTP Service Client)
 - 대상: YouTube, Instagram, LLM, PG. OpenFeign은 쓰지 않음(Spring Cloud 2022.0.0부터 기능 완료 상태)
 - 인터페이스는 `@HttpExchange`, 등록은 `@ImportHttpServices(group)`, 주소와 타임아웃은 `spring.http.serviceclient.<그룹>`
-- 키 헤더, 오류 처리(`defaultStatusHandler`), 로그 인터셉터는 그룹마다 `RestClientHttpServiceGroupConfigurer`로 붙임
+- 키 헤더, 로그 인터셉터는 그룹마다 `RestClientHttpServiceGroupConfigurer`로 붙임. 오류 응답은 기본 예외(`RestClientResponseException`)로 받아 재시도가 끝난 뒤 한 번만 분류함
 - 트랜잭션 안에서 부르지 않음. 그룹마다 연결, 읽기 타임아웃 필수
 - 재시도는 스프링 코어(`RetryTemplate`, `@Retryable`), 동시 호출 제한은 `@ConcurrencyLimit`, 서킷 브레이커만 Resilience4j
 - 재시도 대상은 5xx(`HttpServerErrorException`)와 연결 실패, 시간 초과(`ResourceAccessException`)

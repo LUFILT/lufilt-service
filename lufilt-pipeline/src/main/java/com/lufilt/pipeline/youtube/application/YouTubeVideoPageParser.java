@@ -19,6 +19,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -31,6 +32,8 @@ import java.util.UUID;
 public class YouTubeVideoPageParser {
 
     private static final String WATCH_URL = "https://www.youtube.com/watch?v=";
+    /** videos.list 성공 응답의 kind */
+    private static final String VIDEO_LIST_KIND = "youtube#videoListResponse";
 
     private final JsonMapper json;
 
@@ -44,7 +47,7 @@ public class YouTubeVideoPageParser {
         List<EventEnvelope<ItemCollectedEvent>> items = new ArrayList<>();
         List<EventEnvelope<VideoStatsPolledEvent>> stats = new ArrayList<>();
         int position = 0;   // 응답 안 순서(1부터). 건너뛴 항목도 세서 차트 순위가 당겨지지 않음
-        for (YouTubeVideoResponse video : response.items()) {
+        for (YouTubeVideoResponse video : Optional.ofNullable(response.items()).orElse(List.of())) {
             position++;
             if (!video.isComplete()) {
                 log.warn("YouTube 영상 항목에 id나 snippet이 없어 건너뜀 position={}", position);
@@ -60,13 +63,24 @@ public class YouTubeVideoPageParser {
     private static EventEnvelope<ItemCollectedEvent> itemCollected(YouTubeVideoResponse video, Instant collectedAt,
                                                                    Instant backfillBefore) {
         Instant publishedAt = video.snippet().publishedAt();
-        ItemCollectedEvent event = new ItemCollectedEvent(Platform.YOUTUBE, video.id(), collectedAt,
-                WATCH_URL + video.id(),
-                video.snippet().title(), video.snippet().description(), null,
-                video.snippet().channelId(), video.snippet().channelTitle(), video.snippet().categoryId(),
-                video.paidProductPlacementDetails().hasPaidProductPlacement(), null,
-                video.statistics().likeCount(), video.statistics().commentCount(),
-                isBackfill(publishedAt, backfillBefore));
+        Boolean paid = Optional.ofNullable(video.paidProductPlacementDetails())
+                .map(details -> details.hasPaidProductPlacement()).orElse(null);
+        // caption, mediaType은 YouTube에 없어 넣지 않음(null)
+        ItemCollectedEvent event = ItemCollectedEvent.builder()
+                .platform(Platform.YOUTUBE)
+                .externalId(video.id())
+                .collectedAt(collectedAt)
+                .url(WATCH_URL + video.id())
+                .title(video.snippet().title())
+                .description(video.snippet().description())
+                .channelId(video.snippet().channelId())
+                .channelTitle(video.snippet().channelTitle())
+                .categoryId(video.snippet().categoryId())
+                .hasPaidProductPlacement(paid)
+                .likeCount(likeCount(video))
+                .commentCount(commentCount(video))
+                .backfill(isBackfill(publishedAt, backfillBefore))
+                .build();
         return envelope(PipelineTopics.ITEM_COLLECTED, video.id(), collectedAt, occurredAt(publishedAt, collectedAt),
                 event);
     }
@@ -74,10 +88,30 @@ public class YouTubeVideoPageParser {
     /** occurredAt은 수집 시각(설계 1.4 시각 표) */
     private static EventEnvelope<VideoStatsPolledEvent> statsPolled(YouTubeVideoResponse video, Instant collectedAt,
                                                                     Integer chartRank) {
-        VideoStatsPolledEvent event = new VideoStatsPolledEvent(Platform.YOUTUBE, video.id(), collectedAt,
-                video.snippet().categoryId(), chartRank,
-                video.statistics().viewCount(), video.statistics().likeCount(), video.statistics().commentCount());
+        VideoStatsPolledEvent event = VideoStatsPolledEvent.builder()
+                .platform(Platform.YOUTUBE)
+                .externalId(video.id())
+                .collectedAt(collectedAt)
+                .categoryId(video.snippet().categoryId())
+                .chartRank(chartRank)
+                .viewCount(viewCount(video))
+                .likeCount(likeCount(video))
+                .commentCount(commentCount(video))
+                .build();
         return envelope(PipelineTopics.VIDEO_STATS_POLLED, video.id(), collectedAt, collectedAt, event);
+    }
+
+    /** statistics part를 받지 못했거나 숨김이면 null(0으로 채우지 않음) */
+    private static Long viewCount(YouTubeVideoResponse video) {
+        return Optional.ofNullable(video.statistics()).map(statistics -> statistics.viewCount()).orElse(null);
+    }
+
+    private static Long likeCount(YouTubeVideoResponse video) {
+        return Optional.ofNullable(video.statistics()).map(statistics -> statistics.likeCount()).orElse(null);
+    }
+
+    private static Long commentCount(YouTubeVideoResponse video) {
+        return Optional.ofNullable(video.statistics()).map(statistics -> statistics.commentCount()).orElse(null);
     }
 
     /** 차트가 아니면 null */
@@ -112,13 +146,21 @@ public class YouTubeVideoPageParser {
         return new EventEnvelope<>(eventId, topic.name(), occurredAt, data);
     }
 
-    /** 클라이언트가 kind는 확인했지만 영상 목록 형식으로 읽지 못하면 SCHEMA 실패 */
+    /** 영상 목록 응답이 아니면(읽지 못하거나 kind가 다름) SCHEMA 실패. 본문 형식 확인은 여기 한 곳에서만 함 */
     private YouTubeVideoListResponse read(FetchResult page) {
+        YouTubeVideoListResponse response;
         try {
-            return json.readValue(page.body(), YouTubeVideoListResponse.class);
+            response = json.readValue(page.body(), YouTubeVideoListResponse.class);
         } catch (JacksonException e) {
-            throw new ExternalApiException(ErrorClass.SCHEMA, Platform.YOUTUBE, "videos", 200, "unreadableBody",
-                    page.quotaCost());
+            throw schemaFailure("unreadableBody", page);
         }
+        if (response == null || !VIDEO_LIST_KIND.equals(response.kind())) {
+            throw schemaFailure("unexpectedKind", page);
+        }
+        return response;
+    }
+
+    private static ExternalApiException schemaFailure(String reason, FetchResult page) {
+        return new ExternalApiException(ErrorClass.SCHEMA, Platform.YOUTUBE, "videos", 200, reason, page.quotaCost());
     }
 }

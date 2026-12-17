@@ -30,9 +30,4 @@ public class ExternalApiException extends CollectionException {
         this.reason = reason;
         this.quotaCost = quotaCost;
     }
-
-    /** 재시도까지 추가해 쿼터를 넣은 메서드 */
-    public ExternalApiException withQuotaCost(int quotaCost) {
-        return new ExternalApiException(errorClass(), platform, resource, status, reason, quotaCost);
-    }
 }

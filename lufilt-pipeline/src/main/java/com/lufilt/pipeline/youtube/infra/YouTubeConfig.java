@@ -6,7 +6,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.retry.RetryPolicy;
 import org.springframework.core.retry.RetryTemplate;
-import org.springframework.http.HttpStatusCode;
 import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.support.RestClientHttpServiceGroupConfigurer;
@@ -21,18 +20,16 @@ public class YouTubeConfig {
     /** 그룹 이름. yml 키 spring.http.serviceclient.youtube와 같아야 함 */
     static final String GROUP = "youtube";
 
-    /** 키는 URL이 아니라 헤더로 보냄(URL은 로그에 남음). 4xx, 5xx는 YouTubeErrorHandler가 예외로 바꿈 */
+    /** 키는 URL이 아니라 헤더로 보냄(URL은 로그에 남음). 4xx, 5xx는 RestClient 기본대로 HttpStatusCodeException */
     @Bean
     RestClientHttpServiceGroupConfigurer youTubeGroupConfigurer(YouTubeProperties properties,
-                                                                YouTubeErrorHandler errorHandler,
                                                                 ExternalApiLogInterceptor logInterceptor) {
         return groups -> groups.filterByName(GROUP).forEachClient((group, builder) -> builder
                 .defaultHeader("X-Goog-Api-Key", properties.apiKey())
-                .requestInterceptor(logInterceptor)
-                .defaultStatusHandler(HttpStatusCode::isError, errorHandler));
+                .requestInterceptor(logInterceptor));
     }
 
-    /** 재시도 대상은 5xx와 연결 실패, 시간 초과. 4xx는 오류 처리기가 바로 실패나 건너뜀으로 바꿈 */
+    /** 재시도 대상은 5xx와 연결 실패, 시간 초과. 4xx는 재시도하지 않음 */
     @Bean
     RetryTemplate youTubeRetryTemplate(YouTubeProperties properties) {
         RetryPolicy policy = RetryPolicy.builder()

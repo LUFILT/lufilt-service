@@ -1,8 +1,9 @@
 package com.lufilt.pipeline.youtube.infra;
 
+import com.lufilt.pipeline.round.application.FetchOutcome;
 import com.lufilt.pipeline.round.application.FetchResult;
+import com.lufilt.pipeline.round.application.FetchSkipped;
 import com.lufilt.pipeline.round.application.exception.ExternalApiException;
-import com.lufilt.pipeline.round.application.exception.ResourceUnavailableException;
 import com.lufilt.pipeline.round.domain.ErrorClass;
 import com.lufilt.pipeline.round.domain.Platform;
 import com.lufilt.pipeline.youtube.application.YouTubeClient;
@@ -10,18 +11,16 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.core.retry.RetryException;
 import org.springframework.core.retry.RetryTemplate;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.ResourceAccessException;
-import tools.jackson.core.JacksonException;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
+import org.springframework.web.client.RestClientResponseException;
 
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
 /**
@@ -30,6 +29,7 @@ import java.util.function.Supplier;
  */
 @Component
 @RequiredArgsConstructor
+@Transactional(propagation = Propagation.NEVER)   // 트랜잭션 안에서 외부 API를 부르면 바로 실패(프로젝트 규칙)
 public class HttpYouTubeClient implements YouTubeClient {
     /** videos.list의 chart 값. 인기 차트만 씀 */
     private static final String MOST_POPULAR = "mostPopular";
@@ -39,87 +39,70 @@ public class HttpYouTubeClient implements YouTubeClient {
     private final YouTubeApi api;
     private final YouTubeProperties properties;
     private final RetryTemplate youTubeRetryTemplate;
-    private final JsonMapper json;
+    private final YouTubeErrorClassifier errorClassifier;
     private final Clock clock;
 
     @Override
-    public FetchResult chartVideos(String regionCode, String categoryId, String pageToken) {
-        return fetch("videos", () -> api.getChartVideos(properties.request().chartPart(), MOST_POPULAR,
+    public FetchOutcome chartVideos(String regionCode, String categoryId, String pageToken) {
+        return callWithRetry("videos", () -> api.getChartVideos(properties.request().chartPart(), MOST_POPULAR,
                 regionCode, categoryId, properties.request().maxResults(), pageToken));
     }
 
     @Override
-    public FetchResult videos(List<String> videoIds, String part) {
+    public FetchOutcome videos(List<String> videoIds, String part) {
         String ids = joinIds(videoIds);
-        return fetch("videos", () -> api.getVideos(part, ids));
+        return callWithRetry("videos", () -> api.getVideos(part, ids));
     }
 
     @Override
-    public FetchResult channels(List<String> channelIds, String part) {
+    public FetchOutcome channels(List<String> channelIds, String part) {
         String ids = joinIds(channelIds);
-        return fetch("channels", () -> api.getChannels(part, ids));
+        return callWithRetry("channels", () -> api.getChannels(part, ids));
     }
 
     @Override
-    public FetchResult playlistItems(String playlistId, String pageToken) {
-        return fetch("playlistItems", () -> api.getPlaylistItems(properties.request().playlistItemsPart(),
+    public FetchOutcome playlistItems(String playlistId, String pageToken) {
+        return callWithRetry("playlistItems", () -> api.getPlaylistItems(properties.request().playlistItemsPart(),
                 playlistId, properties.request().maxResults(), pageToken));
     }
 
     @Override
-    public FetchResult search(Map<String, String> query) {
-        return fetch("search", () -> api.search(query));
+    public FetchOutcome search(Map<String, String> query) {
+        return callWithRetry("search", () -> api.search(query));
     }
 
-    /** 재시도 + 시도 횟수만큼 쿼터를 셈. 성공해도 YouTube 형식이 아니면 SCHEMA 실패 */
-    private FetchResult fetch(String resource, Supplier<byte[]> call) {
+    /** 재시도하며 부르고 시도 횟수만큼 쿼터를 셈 */
+    private FetchOutcome callWithRetry(String resource, Supplier<byte[]> call) {
         AtomicInteger attempts = new AtomicInteger();
-        // RetryException이 담는 예외 순서에 기대지 않으려고 마지막 실패 기억
-        AtomicReference<RuntimeException> lastFailure = new AtomicReference<>();
         byte[] body;
         try {
             body = youTubeRetryTemplate.execute(() -> {
                 attempts.incrementAndGet();
-                try {
-                    return call.get();
-                } catch (RuntimeException e) {
-                    lastFailure.set(e);
-                    throw e;
-                }
+                return call.get();
             });
         } catch (RetryException e) {
-            throw failureOf(resource, lastFailure.get(), attempts.get());
+            // cause는 마지막 시도의 예외(RetryTemplate 문서). 재시도 대상이 아닌 4xx도 첫 시도 뒤 여기로 옴
+            return skippedOrThrow(resource, e.getCause(), attempts.get());
         }
-        int quotaCost = attempts.get();
-        if (!isValidBody(body)) {
-            throw new ExternalApiException(ErrorClass.SCHEMA, Platform.YOUTUBE, resource, 200, "invalidBody", quotaCost);
-        }
-        return new FetchResult(body, Instant.now(clock), quotaCost);
+        // 본문 형식은 응답을 해석하는 쪽이 한 번만 확인함(해석기마다 응답 타입이 다름)
+        return new FetchResult(body, Instant.now(clock), attempts.get());
     }
 
-    /** 마지막 실패를 수집 실패로 바꿈. 재시도를 다 쓴 5xx와 연결 실패, 시간 초과는 SERVER */
-    private static RuntimeException failureOf(String resource, RuntimeException failure, int quotaCost) {
-        if (failure instanceof ExternalApiException e) {
-            return e.withQuotaCost(quotaCost);
-        }
-        if (failure instanceof ResourceUnavailableException e) {
-            return e.withQuotaCost(quotaCost);
-        }
-        if (failure instanceof HttpServerErrorException e) {
-            return new ExternalApiException(ErrorClass.SERVER, Platform.YOUTUBE, resource,
-                    e.getStatusCode().value(), null, quotaCost);
+    /** 건너뛸 오류면 FetchSkipped를 돌려주고, 아니면 수집 실패를 던짐. 연결 실패, 시간 초과는 SERVER(status 0) */
+    private FetchSkipped skippedOrThrow(String resource, Throwable failure, int quotaCost) {
+        if (failure instanceof RestClientResponseException e) {
+            return errorClassifier.skippedOrThrow(resource, e.getStatusCode().value(), e.getResponseBodyAsByteArray(),
+                    quotaCost);
         }
         if (failure instanceof ResourceAccessException) {
-            return new ExternalApiException(ErrorClass.SERVER, Platform.YOUTUBE, resource, 0, null, quotaCost);
+            throw new ExternalApiException(ErrorClass.SERVER, Platform.YOUTUBE, resource, 0, null, quotaCost);
         }
-        return failure;
+        if (failure instanceof RuntimeException e) {
+            throw e;
+        }
+        throw new IllegalStateException(failure);
     }
 
-    /** YouTube 성공 응답은 kind 필드가 있는 JSON 객체 */
-    private boolean isValidBody(byte[] body) {
-        if (body == null || body.length == 0) {
-            return false;
-        }
         try {
             JsonNode node = json.readTree(body);
             return node.isObject() && node.has("kind");
