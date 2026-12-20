@@ -4,6 +4,7 @@ package com.lufilt.pipeline.youtube.infra;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import com.lufilt.pipeline.round.application.exception.ExternalApiException;
 import com.lufilt.pipeline.round.domain.ErrorClass;
+import com.lufilt.pipeline.round.domain.Platform;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -20,23 +21,20 @@ import java.time.ZoneOffset;
 import java.util.Map;
 import java.util.Set;
 
-import static com.github.tomakehurst.wiremock.client.WireMock.get;
-import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
-import static com.github.tomakehurst.wiremock.client.WireMock.ok;
-import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.*;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
-
+import static org.mockito.BDDMockito.given;
 public class HttpYouTubeClientTest {
 
     private static final Instant NOW = Instant.parse("2026-12-17T00:00:00Z");
 
     @RegisterExtension
     static final WireMockExtension wireMock = WireMockExtension.newInstance()
-            .options(wireMockConfig().dynamicPort()).bulid();
-
+            .options(wireMockConfig().dynamicPort()).build();
     private HttpYouTubeClient client;
+
 
     @BeforeEach
     void setUp() {
@@ -78,6 +76,17 @@ public class HttpYouTubeClientTest {
         wireMock.verify(4, getRequestedFor(urlPathEqualTo("/videos")));
     }
 
+    @Test
+    void 쿼터_소진은_재시도하지_않고_QUOTA로_실패() {
+        wireMock.stubFor(get(urlPathEqualTo("/videos")).willReturn(status(403).withBody("""
+                {"error": {"errors": [{"reason": "quotaExceeded"}]}}""")));
 
+        ExternalApiException e = catchThrowableOfType(ExternalApiException.class,
+                () -> client.chartVideos("KR", "10", null));
 
+        assertThat(e).isNotNull();
+        assertThat(e.errorClass()).isEqualTo(ErrorClass.QUOTA);
+        assertThat(e.getQuotaCost()).isEqualTo(1);
+        wireMock.verify(1, getRequestedFor(urlPathEqualTo("/videos")));
+    }
 }
