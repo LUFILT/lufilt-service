@@ -121,7 +121,7 @@
 | 조회 조건 | `~Query` | `TrendSearchQuery` |
 | 처리 결과 | `~Result` | `AnalysisResult` |
 | 값 객체 | 도메인 명사 | `Money`, `Email`, `VideoId` |
-| 외부 API 응답 | `~Response` | `YouTubeVideoResponse` |
+| 외부 API 응답 | `~Response` | `YouTubeResponse` |
 
 - Repository의 SQL은 필드로 미리 만들지 않고 해당 메서드 안에 바로 씀
 - 패키지, 모듈 이름은 명사

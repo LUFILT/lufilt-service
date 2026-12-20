@@ -26,4 +26,7 @@ public interface YouTubeClient {
 
     /** search.list. 쿼터를 일반 unit과 따로 하루 호출 수로 셈 */
     FetchOutcome search(Map<String, String> query);
+
+    /** video categories list , daily 1회 */
+    FetchOutcome videoCategories(String regionCode);
 }

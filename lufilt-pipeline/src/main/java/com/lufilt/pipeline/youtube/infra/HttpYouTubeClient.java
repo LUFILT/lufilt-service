@@ -35,6 +35,7 @@ public class HttpYouTubeClient implements YouTubeClient {
     private static final String MOST_POPULAR = "mostPopular";
     /** id 파라미터 최대 개수(YouTube 제한) */
     private static final int MAX_IDS = 50;
+    private static final String CATEGORY_PART = "snippet";
 
     private final YouTubeApi api;
     private final YouTubeProperties properties;
@@ -69,6 +70,11 @@ public class HttpYouTubeClient implements YouTubeClient {
     @Override
     public FetchOutcome search(Map<String, String> query) {
         return callWithRetry("search", () -> api.search(query));
+    }
+
+    @Override
+    public FetchOutcome videoCategories(String regionCode) {
+        return callWithRetry("videoCategories", () -> api.getVideoCategories(CATEGORY_PART, regionCode));
     }
 
     /** 재시도하며 부르고 시도 횟수만큼 쿼터를 셈 */

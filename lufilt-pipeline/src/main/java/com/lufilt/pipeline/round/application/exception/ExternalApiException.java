@@ -14,20 +14,38 @@ public class ExternalApiException extends CollectionException {
 
     private final Platform platform;
     private final String resource;
-    /** 응답을 받지 못하면 0 */
+    /**
+     * 응답을 받지 못하면 0
+     */
     private final int status;
-    /** 외부 API 오류, 없으면 null */
+    /**
+     * 외부 API 오류, 없으면 null
+     */
     private final String reason;
-    /** 재시도까지 포함한 쓴 쿼터수  */
+    /**
+     * 재시도까지 포함한 쓴 쿼터수
+     */
     private final int quotaCost;
 
-    public ExternalApiException(ErrorClass errorClass, Platform platform, String resource, int status, String reason,
-                                int quotaCost) {
-        super(errorClass, platform + " " + resource + " 실패 status=" + status + " reason=" + reason);
+    public ExternalApiException(ErrorClass errorClass, Platform platform, String resource, int status, String reason, int quotaCost) {
+        this(errorClass, platform, resource, status, reason, quotaCost, null);
+    }
+    /** 200이지만 형식이 예상과 다를떄 */
+    public static ExternalApiException schema(Platform platform, String resource, String reason, int quotaCost, Throwable cause) {
+        return new ExternalApiException(ErrorClass.SCHEMA, platform, resource, 200, reason, quotaCost, cause);
+    }
+
+    public boolean stopsJob() {
+        return errorClass() == ErrorClass.AUTH || errorClass() == ErrorClass.QUOTA;
+    }
+
+    public ExternalApiException(ErrorClass errorClass, Platform platform, String resource, int status, String reason, int quotaCost, Throwable cause) {
+        super(errorClass, platform + " " + resource + " 실패 status=" + status + " reason=" + reason, cause);
         this.platform = platform;
         this.resource = resource;
         this.status = status;
         this.reason = reason;
         this.quotaCost = quotaCost;
     }
+
 }

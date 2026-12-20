@@ -7,7 +7,6 @@ import com.lufilt.pipeline.messaging.application.PipelineTopics;
 import com.lufilt.pipeline.messaging.application.VideoStatsPolledEvent;
 import com.lufilt.pipeline.round.application.FetchResult;
 import com.lufilt.pipeline.round.application.exception.ExternalApiException;
-import com.lufilt.pipeline.round.domain.ErrorClass;
 import com.lufilt.pipeline.round.domain.Platform;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,7 +28,7 @@ import java.util.UUID;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class YouTubeVideoPageParser {
+public class YouTubePageParser {
 
     private static final String WATCH_URL = "https://www.youtube.com/watch?v=";
     /** videos.list 성공 응답의 kind */
@@ -41,13 +40,13 @@ public class YouTubeVideoPageParser {
      * @param firstRank      차트면 이 페이지 첫 순위(1부터), 차트가 아니면 null
      * @param backfillBefore 새 채널 첫 업로드 목록이면 채널 선정 시각(그 전에 게시된 영상이 backfill), 아니면 null
      */
-    public YouTubeVideoPage parse(FetchResult page, Integer firstRank, Instant backfillBefore) {
-        YouTubeVideoListResponse response = read(page);
+    public YouTubePage parse(FetchResult page, Integer firstRank, Instant backfillBefore) {
+        YouTubeListResponse response = read(page);
         Instant collectedAt = page.collectedAt();
         List<EventEnvelope<ItemCollectedEvent>> items = new ArrayList<>();
         List<EventEnvelope<VideoStatsPolledEvent>> stats = new ArrayList<>();
         int position = 0;   // 응답 안 순서(1부터). 건너뛴 항목도 세서 차트 순위가 당겨지지 않음
-        for (YouTubeVideoResponse video : Optional.ofNullable(response.items()).orElse(List.of())) {
+        for (YouTubeResponse video : Optional.ofNullable(response.items()).orElse(List.of())) {
             position++;
             if (!video.isComplete()) {
                 log.warn("YouTube 영상 항목에 id나 snippet이 없어 건너뜀 position={}", position);
@@ -56,11 +55,11 @@ public class YouTubeVideoPageParser {
             items.add(itemCollected(video, collectedAt, backfillBefore));
             stats.add(statsPolled(video, collectedAt, chartRank(firstRank, position)));
         }
-        return new YouTubeVideoPage(items, stats, response.nextPageToken());
+        return new YouTubePage(items, stats, response.nextPageToken());
     }
 
     /** occurredAt은 게시 시각(설계 1.4 시각 표) */
-    private static EventEnvelope<ItemCollectedEvent> itemCollected(YouTubeVideoResponse video, Instant collectedAt,
+    private static EventEnvelope<ItemCollectedEvent> itemCollected(YouTubeResponse video, Instant collectedAt,
                                                                    Instant backfillBefore) {
         Instant publishedAt = video.snippet().publishedAt();
         Boolean paid = Optional.ofNullable(video.paidProductPlacementDetails())
@@ -86,7 +85,7 @@ public class YouTubeVideoPageParser {
     }
 
     /** occurredAt은 수집 시각(설계 1.4 시각 표) */
-    private static EventEnvelope<VideoStatsPolledEvent> statsPolled(YouTubeVideoResponse video, Instant collectedAt,
+    private static EventEnvelope<VideoStatsPolledEvent> statsPolled(YouTubeResponse video, Instant collectedAt,
                                                                     Integer chartRank) {
         VideoStatsPolledEvent event = VideoStatsPolledEvent.builder()
                 .platform(Platform.YOUTUBE)
@@ -102,15 +101,15 @@ public class YouTubeVideoPageParser {
     }
 
     /** statistics part를 받지 못했거나 숨김이면 null(0으로 채우지 않음) */
-    private static Long viewCount(YouTubeVideoResponse video) {
+    private static Long viewCount(YouTubeResponse video) {
         return Optional.ofNullable(video.statistics()).map(statistics -> statistics.viewCount()).orElse(null);
     }
 
-    private static Long likeCount(YouTubeVideoResponse video) {
+    private static Long likeCount(YouTubeResponse video) {
         return Optional.ofNullable(video.statistics()).map(statistics -> statistics.likeCount()).orElse(null);
     }
 
-    private static Long commentCount(YouTubeVideoResponse video) {
+    private static Long commentCount(YouTubeResponse video) {
         return Optional.ofNullable(video.statistics()).map(statistics -> statistics.commentCount()).orElse(null);
     }
 
@@ -147,20 +146,17 @@ public class YouTubeVideoPageParser {
     }
 
     /** 영상 목록 응답이 아니면(읽지 못하거나 kind가 다름) SCHEMA 실패. 본문 형식 확인은 여기 한 곳에서만 함 */
-    private YouTubeVideoListResponse read(FetchResult page) {
-        YouTubeVideoListResponse response;
+    private YouTubeListResponse read(FetchResult page) {
+        YouTubeListResponse response;
         try {
-            response = json.readValue(page.body(), YouTubeVideoListResponse.class);
+            response = json.readValue(page.body(), YouTubeListResponse.class);
         } catch (JacksonException e) {
-            throw schemaFailure("unreadableBody", page);
+            throw ExternalApiException.schema(Platform.YOUTUBE, "videos", "unreadableBody", page.quotaCost(), e);
         }
         if (response == null || !VIDEO_LIST_KIND.equals(response.kind())) {
-            throw schemaFailure("unexpectedKind", page);
+            throw ExternalApiException.schema(Platform.YOUTUBE, "videos", "unexpectedKind", page.quotaCost(), null);
         }
         return response;
     }
 
-    private static ExternalApiException schemaFailure(String reason, FetchResult page) {
-        return new ExternalApiException(ErrorClass.SCHEMA, Platform.YOUTUBE, "videos", 200, reason, page.quotaCost());
-    }
 }

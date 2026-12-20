@@ -41,4 +41,9 @@ public interface YouTubeApi {
     /** search.list. 조건 조합이 다양해서 맵으로 받음(포트도 맵) */
     @GetExchange("/search")
     byte[] search(@RequestParam Map<String, String> query);
+
+    /** video categories list , daily 1회 */
+    @GetExchange("/videoCategories")
+    byte[] getVideoCategories(@RequestParam("part") String part,
+                              @RequestParam("regionCode") String regionCode);
 }

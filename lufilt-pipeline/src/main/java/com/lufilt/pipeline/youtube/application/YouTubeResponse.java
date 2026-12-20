@@ -6,8 +6,8 @@ import java.time.Instant;
 
 /** videos.list 응답의 영상 하나(items[]). 요청하지 않은 part, 숨김 값은 null */
 @JsonIgnoreProperties(ignoreUnknown = true)
-public record YouTubeVideoResponse(String id, Snippet snippet, Statistics statistics,
-                                   PaidProductPlacementDetails paidProductPlacementDetails) {
+public record YouTubeResponse(String id, Snippet snippet, Statistics statistics,
+                              PaidProductPlacementDetails paidProductPlacementDetails) {
 
     /** id나 snippet이 없으면 이벤트를 만들 수 없음 */
     public boolean isComplete() {
