@@ -22,8 +22,6 @@ public record Round(Instant roundAt) {
 
     /**
      * 회차
-     * @param instant
-     * @return
      */
     public static Round containing (Instant instant) {
         long length = LENGTH.toSeconds();
@@ -33,8 +31,6 @@ public record Round(Instant roundAt) {
     /**
      * 정각 기준
      * 주기 작업이 이 회차에 도는지.
-     * @param period
-     * @return
      */
     public boolean isDue (Duration period) {
         requirePeriod(period);
@@ -43,7 +39,6 @@ public record Round(Instant roundAt) {
 
     /**
      * 추가 작업 (15분의 배수)
-     * @param period
      */
     public static void requirePeriod (Duration period) {
         if (period.isNegative() || period.isZero() || !onFifteenMin(period.getSeconds(), period.getNano())) {
@@ -54,7 +49,6 @@ public record Round(Instant roundAt) {
     /**
      * 입력 마감(회차 + 5분).
      * 이 시각에 수집한 이벤트만 이 회차 입력.
-     * @return
      */
     public Instant cutoffAt() {
         return roundAt.plus(CUTOFF_DELAY);
@@ -62,9 +56,6 @@ public record Round(Instant roundAt) {
 
     /**
      * 초기 15분 (초기 작업)
-     * @param seconds
-     * @param nanos
-     * @return
      */
     private static boolean onFifteenMin(long seconds, long nanos) {
         return seconds % LENGTH.toSeconds() == 0 && nanos == 0;

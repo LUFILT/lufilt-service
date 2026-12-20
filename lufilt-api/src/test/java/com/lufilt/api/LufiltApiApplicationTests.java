@@ -2,9 +2,11 @@ package com.lufilt.api;
 
 import com.lufilt.messaging.testing.ServiceTestProperties;
 import com.zaxxer.hikari.HikariDataSource;
+import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.ApplicationContext;
 import org.springframework.core.env.Environment;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -32,6 +34,9 @@ class LufiltApiApplicationTests {
     @Autowired
     Environment env;
 
+    @Autowired
+    ApplicationContext context;
+
     @Test
     void 커넥션_풀과_세션_설정() {
         assertThat(dataSource).isInstanceOfSatisfying(HikariDataSource.class,
@@ -44,7 +49,8 @@ class LufiltApiApplicationTests {
     void 공통_설정() {
         assertThat(env.getProperty("spring.jpa.open-in-view")).isEqualTo("false");
         assertThat(env.getProperty("spring.jpa.hibernate.ddl-auto")).isEqualTo("validate");
-        assertThat(env.getProperty("spring.flyway.enabled")).isEqualTo("false");
+        assertThat(env.getProperty("spring.threads.virtual.enabled")).isEqualTo("true");
+        assertThat(context.getBeanNamesForType(Flyway.class)).as("앱은 마이그레이션을 실행하지 않음").isEmpty();
         assertThat(env.getProperty("spring.lifecycle.timeout-per-shutdown-phase")).isEqualTo("45s");
     }
 }

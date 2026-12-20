@@ -1,6 +1,6 @@
 package com.lufilt.pipeline.round.application;
 
-import com.lufilt.pipeline.round.domain.CollectionException;
+import com.lufilt.pipeline.round.domain.exception.CollectionException;
 import com.lufilt.pipeline.round.domain.CollectionJob;
 import com.lufilt.pipeline.round.domain.ErrorClass;
 import com.lufilt.pipeline.round.domain.Platform;

@@ -1,0 +1,7 @@
+# 테스트에서만 쓰는 값. 앱 application.yml 위에 덧씌워짐(Spring Boot 기본 위치 classpath:/config/)
+lufilt:
+  youtube:
+    api-key: test-key
+  pipeline:
+    raw:
+      bucket: test-bucket

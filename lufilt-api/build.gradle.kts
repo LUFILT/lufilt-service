@@ -11,20 +11,24 @@ java {
 
 dependencies {
     implementation(platform(libs.spring.boot.dependencies))
-    implementation(platform(libs.spring.cloud.dependencies))
+    implementation(platform(libs.resilience4j.bom))
     implementation(project(":lufilt-messaging"))
     implementation(libs.spring.boot.starter.webmvc)
     implementation(libs.spring.boot.starter.actuator)
     implementation(libs.spring.boot.starter.jdbc)
     implementation(libs.spring.boot.starter.data.jpa)
     implementation(libs.springdoc.openapi.starter.webmvc.ui)
+    implementation(libs.spring.boot.starter.security)
+    implementation(libs.spring.boot.starter.security.oauth2.resource.server)   // Bearer JWT 검증(회원 묶음에서 연결)
+    implementation(libs.spring.boot.starter.security.oauth2.client)            // 소셜 로그인(회원 묶음에서 연결)
     implementation(libs.spring.boot.starter.kafka)
     implementation(libs.spring.boot.starter.validation)
     implementation(libs.spring.boot.micrometer.tracing.opentelemetry)   // 로그와 호출에 traceId
     implementation(libs.micrometer.tracing.bridge.otel)
-    implementation(libs.spring.cloud.starter.openfeign)   // 외부 API와 내부 API 호출
-    implementation(libs.feign.micrometer)                // Feign 호출에 traceId 전파
-    implementation(libs.spring.cloud.starter.circuitbreaker.resilience4j)   // 서킷, 재시도, bulkhead(설계 1.11)
+    implementation(libs.spring.boot.starter.restclient)   // 외부 API, 내부 API 호출(HTTP Service Client). traceId는 Boot가 자동으로 붙임
+    implementation(libs.resilience4j.circuitbreaker)   // 서킷 브레이커(설계 1.6, 1.11). 재시도, 동시 호출 제한은 스프링 코어
+    implementation(libs.resilience4j.micrometer)
+    implementation(libs.resilience4j.spring.boot4)
     implementation(libs.shedlock.spring)
     implementation(libs.shedlock.provider.jdbc.template)
     runtimeOnly(libs.postgresql)
@@ -38,6 +42,7 @@ dependencies {
     testAnnotationProcessor(libs.lombok)
 
     testImplementation(libs.spring.boot.starter.webmvc.test)
+    testImplementation(libs.spring.boot.starter.security.test)
     testImplementation(libs.archunit.junit6)
     testImplementation(testFixtures(project(":db")))   // 마이그레이션한 PG18과 서비스 로그인 계정
     testImplementation(testFixtures(project(":lufilt-messaging")))   // 테스트 Kafka, 서비스 테스트 속성, 왕복 테스트

@@ -4,23 +4,38 @@ spring-boot = "4.2.0"
 springdoc = "3.2.1"
 archunit = "1.5.1"
 shedlock = "7.12.0"
-spring-cloud = "2026.0.0"
+resilience4j = "2.4.0"
+spring-cloud-aws = "4.1.0"
 wiremock = "3.13.2"
 
 [libraries]
 spring-boot-dependencies = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
-# OpenFeign, Resilience4j 버전은 Spring Cloud BOM이 정함(설계 arch-1.10)
-spring-cloud-dependencies = { module = "org.springframework.cloud:spring-cloud-dependencies", version.ref = "spring-cloud" }
+# 서킷 브레이커(재시도와 동시 호출 제한은 스프링 코어). Spring Boot BOM에 없어 Resilience4j BOM으로 버전을 맞춤(Spring Cloud는 쓰지 않음)
+resilience4j-bom = { module = "io.github.resilience4j:resilience4j-bom", version.ref = "resilience4j" }
+# S3(원본 페이지). 리전, 자격 증명, S3Client 자동 설정. AWS SDK 버전도 이 BOM이 정함
+spring-cloud-aws-dependencies = { module = "io.awspring.cloud:spring-cloud-aws-dependencies", version.ref = "spring-cloud-aws" }
+spring-cloud-aws-starter-s3 = { module = "io.awspring.cloud:spring-cloud-aws-starter-s3" }
+# Pod 웹 ID 토큰으로 역할을 받음(AssumeRoleWithWebIdentity). 없으면 기본 자격 증명 체인이 이 방식을 건너뜀
+aws-sts = { module = "software.amazon.awssdk:sts" }
 # 서비스 기본 구성: 검증, 설정 메타데이터, 추적(traceId), 외부, 내부 API 호출과 장애 격리, Lombok
 spring-boot-starter-validation = { module = "org.springframework.boot:spring-boot-starter-validation" }
 spring-boot-configuration-processor = { module = "org.springframework.boot:spring-boot-configuration-processor" }
 spring-boot-micrometer-tracing-opentelemetry = { module = "org.springframework.boot:spring-boot-micrometer-tracing-opentelemetry" }
 micrometer-tracing-bridge-otel = { module = "io.micrometer:micrometer-tracing-bridge-otel" }
-spring-cloud-starter-openfeign = { module = "org.springframework.cloud:spring-cloud-starter-openfeign" }
-feign-micrometer = { module = "io.github.openfeign:feign-micrometer" }
-spring-cloud-starter-circuitbreaker-resilience4j = { module = "org.springframework.cloud:spring-cloud-starter-circuitbreaker-resilience4j" }
+# RestClient, HTTP Service Client(@HttpExchange). OpenFeign은 기능 완료 상태라 쓰지 않음
+spring-boot-starter-restclient = { module = "org.springframework.boot:spring-boot-starter-restclient" }
+resilience4j-circuitbreaker = { module = "io.github.resilience4j:resilience4j-circuitbreaker" }
+# 서킷 상태를 Micrometer 메트릭으로 내보냄(알림: 서킷 열림)
+resilience4j-micrometer = { module = "io.github.resilience4j:resilience4j-micrometer" }
+# resilience4j.* 설정을 읽는 자동 설정. BOM에 빠져 있어 버전을 직접 씀(resilience4j#2427)
+resilience4j-spring-boot4 = { module = "io.github.resilience4j:resilience4j-spring-boot4", version.ref = "resilience4j" }
 jakarta-validation-api = { module = "jakarta.validation:jakarta.validation-api" }
 lombok = { module = "org.projectlombok:lombok" }
+# 인증, 인가(api). JWT 검증과 소셜 로그인(설계 2.3)
+spring-boot-starter-security = { module = "org.springframework.boot:spring-boot-starter-security" }
+spring-boot-starter-security-oauth2-resource-server = { module = "org.springframework.boot:spring-boot-starter-security-oauth2-resource-server" }
+spring-boot-starter-security-oauth2-client = { module = "org.springframework.boot:spring-boot-starter-security-oauth2-client" }
+spring-boot-starter-security-test = { module = "org.springframework.boot:spring-boot-starter-security-test" }
 spring-boot-starter-webmvc = { module = "org.springframework.boot:spring-boot-starter-webmvc" }
 spring-boot-starter-actuator = { module = "org.springframework.boot:spring-boot-starter-actuator" }
 spring-boot-starter-jdbc = { module = "org.springframework.boot:spring-boot-starter-jdbc" }
