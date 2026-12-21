@@ -57,6 +57,15 @@ class JdbcCollectionRunRepository implements CollectionRunRepository {
     }
 
     @Override
+    public int countRunning(Instant roundAt) {
+        return jdbc.sql("""
+                        SELECT count(*) FROM collection.collection_run
+                        WHERE round_at = :roundAt AND status = 'RUNNING'""")
+                .param("roundAt" , Timestamp.from(roundAt))
+                .query(Integer.class).single();
+    }
+
+    @Override
     public void finish(UUID runId, RunStatus status, ErrorClass errorClass, Instant finishedAt) {
         jdbc.sql("""
                         UPDATE collection.collection_run

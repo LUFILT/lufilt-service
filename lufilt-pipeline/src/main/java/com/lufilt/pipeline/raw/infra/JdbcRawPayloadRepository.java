@@ -53,4 +53,14 @@ public class JdbcRawPayloadRepository implements RawPayloadRepository {
                 .param("payloadId", payloadId)
                 .update();
     }
+
+    @Override
+    public int countUnpublished(Instant roundAt) {
+        return jdbc.sql("""
+                        SELECT count(*) FROM collection.raw_payload p 
+                        JOIN collection.collection_run r ON r.run_id = p.run_id
+                        WHERE r.round_at = :roundAt AND p.status <> 'PUBLISHED'""")
+                .param("roundAt", Timestamp.from(roundAt))
+                .query(Integer.class).single();
+    }
 }

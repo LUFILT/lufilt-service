@@ -222,6 +222,11 @@ class RoundStarterTest {
         }
 
         @Override
+        public int countRunning(Instant roundAt) {
+            return 0;
+        }
+
+        @Override
         public void finish(UUID runId, RunStatus status, ErrorClass errorClass, Instant finishedAt) {
             var run = runs.get(runId);
             run.status = status;

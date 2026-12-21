@@ -21,6 +21,8 @@ public interface CollectionRunRepository {
     /** 새로운 카테고리  */
     void addQuotaCost(UUID runId, int quotaCost);
 
+    int countRunning(Instant roundAt);
+
     /** RUNNING일 때만 바꾼다 */
     void finish(UUID runId, RunStatus status, ErrorClass errorClass, Instant finishedAt);
 
