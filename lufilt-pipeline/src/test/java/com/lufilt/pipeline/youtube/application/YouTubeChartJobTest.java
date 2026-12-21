@@ -47,7 +47,7 @@ public class YouTubeChartJobTest {
     @Mock
     private CollectedEventPublisher publisher;
     @Mock
-    private YouTubeChartCategories chartCategories;
+    private YouTubeChartCategoryService chartCategories;
     @Mock
     private JobContext context;
 

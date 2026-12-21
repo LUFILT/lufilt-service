@@ -32,7 +32,7 @@ public class YouTubeChartJob implements RoundCollectionJob {
     private final YouTubePageParser parser;
     private final RawPayloadService rawPayloads;
     private final CollectedEventPublisher publisher;
-    private final YouTubeChartCategories chartCategories;
+    private final YouTubeChartCategoryService chartCategories;
 
     @Override
     public Platform platform() {
