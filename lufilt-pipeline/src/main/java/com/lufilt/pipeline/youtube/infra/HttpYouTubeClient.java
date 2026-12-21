@@ -1,5 +1,7 @@
 package com.lufilt.pipeline.youtube.infra;
 
+import com.lufilt.pipeline.quota.application.QuotaService;
+import com.lufilt.pipeline.quota.domain.QuotaType;
 import com.lufilt.pipeline.round.application.FetchOutcome;
 import com.lufilt.pipeline.round.application.FetchResult;
 import com.lufilt.pipeline.round.application.FetchSkipped;
@@ -41,53 +43,54 @@ public class HttpYouTubeClient implements YouTubeClient {
     private final YouTubeProperties properties;
     private final RetryTemplate youTubeRetryTemplate;
     private final YouTubeErrorClassifier errorClassifier;
+    private final QuotaService quota;
     private final Clock clock;
 
     @Override
     public FetchOutcome chartVideos(String regionCode, String categoryId, String pageToken) {
-        return callWithRetry("videos", () -> api.getChartVideos(properties.request().chartPart(), MOST_POPULAR,
+        return callWithRetry("videos", QuotaType.GENERAL, () -> api.getChartVideos(properties.request().chartPart(), MOST_POPULAR,
                 regionCode, categoryId, properties.request().maxResults(), pageToken));
     }
 
     @Override
     public FetchOutcome videos(List<String> videoIds, String part) {
         String ids = joinIds(videoIds);
-        return callWithRetry("videos", () -> api.getVideos(part, ids));
+        return callWithRetry("videos", QuotaType.GENERAL, () -> api.getVideos(part, ids));
     }
 
     @Override
     public FetchOutcome channels(List<String> channelIds, String part) {
         String ids = joinIds(channelIds);
-        return callWithRetry("channels", () -> api.getChannels(part, ids));
+        return callWithRetry("channels", QuotaType.GENERAL, () -> api.getChannels(part, ids));
     }
 
     @Override
     public FetchOutcome playlistItems(String playlistId, String pageToken) {
-        return callWithRetry("playlistItems", () -> api.getPlaylistItems(properties.request().playlistItemsPart(),
+        return callWithRetry("playlistItems", QuotaType.GENERAL, () -> api.getPlaylistItems(properties.request().playlistItemsPart(),
                 playlistId, properties.request().maxResults(), pageToken));
     }
 
     @Override
     public FetchOutcome search(Map<String, String> query) {
-        return callWithRetry("search", () -> api.search(query));
+        return callWithRetry("search", QuotaType.SEARCH, () -> api.search(query));
     }
 
     @Override
     public FetchOutcome videoCategories(String regionCode) {
-        return callWithRetry("videoCategories", () -> api.getVideoCategories(CATEGORY_PART, regionCode));
+        return callWithRetry("videoCategories", QuotaType.GENERAL, () -> api.getVideoCategories(CATEGORY_PART, regionCode));
     }
 
-    /** 재시도하며 부르고 시도 횟수만큼 쿼터를 셈 */
-    private FetchOutcome callWithRetry(String resource, Supplier<byte[]> call) {
+    /** 재시도 + 시도 횟수만큼 쿼터를 셈 */
+    private FetchOutcome callWithRetry(String resource, QuotaType quotaType, Supplier<byte[]> call) {
         AtomicInteger attempts = new AtomicInteger();
         byte[] body;
         try {
-            body = youTubeRetryTemplate.execute(() -> {
+            body = youTubeRetryTemplate.execute(() -> quota.execute(Platform.YOUTUBE, quotaType, resource, () -> {
                 attempts.incrementAndGet();
                 return call.get();
-            });
+            }));
         } catch (RetryException e) {
-            // cause는 마지막 시도의 예외(RetryTemplate 문서). 재시도 대상이 아닌 4xx도 첫 시도 뒤 여기로 옴
+            // cause는 마지막 시도의 예외(RetryTemplate 문서). 재시도 대상이 아닌 4xx와 QUOTA도 첫 시도 뒤 여기로 옴
             return skippedOrThrow(resource, e.getCause(), attempts.get());
         }
         // 본문 형식은 응답을 해석하는 쪽이 한 번만 확인함(해석기마다 응답 타입이 다름)
