@@ -26,7 +26,7 @@ import java.util.concurrent.Executor;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class RoundStarter {
+public class RoundStarterService {
 
     /** 이보다 오래 RUNNING인 회차 작업은 Pod가 죽은 것으로 봄 */
     static final Duration STALE_AFTER = Duration.ofMinutes(15);

@@ -136,8 +136,8 @@ class RoundStarterTest {
         assertThat(daily.contexts).isEmpty();
     }
 
-    RoundStarter starter(Instant now, RoundCollectionJob... jobs) {
-        return new RoundStarter(roundRuns, collectionRuns, List.of(jobs), PROPERTIES, Runnable::run,
+    RoundStarterService starter(Instant now, RoundCollectionJob... jobs) {
+        return new RoundStarterService(roundRuns, collectionRuns, List.of(jobs), PROPERTIES, Runnable::run,
                 Clock.fixed(now, ZoneOffset.UTC));
     }
 
