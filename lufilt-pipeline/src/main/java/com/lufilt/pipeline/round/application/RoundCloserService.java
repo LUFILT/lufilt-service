@@ -3,7 +3,6 @@ package com.lufilt.pipeline.round.application;
 import com.lufilt.messaging.outbox.OutboxWriter;
 import com.lufilt.pipeline.collection.application.CollectionRunRepository;
 import com.lufilt.pipeline.messaging.application.PipelineTopics;
-import com.lufilt.pipeline.messaging.application.RoundClosedEvent;
 import com.lufilt.pipeline.raw.application.RawPayloadRepository;
 import com.lufilt.pipeline.round.domain.PartitionEndOffset;
 import com.lufilt.pipeline.round.domain.Round;

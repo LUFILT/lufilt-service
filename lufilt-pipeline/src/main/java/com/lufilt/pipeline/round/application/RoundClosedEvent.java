@@ -1,4 +1,4 @@
-package com.lufilt.pipeline.messaging.application;
+package com.lufilt.pipeline.round.application;
 
 import com.lufilt.pipeline.round.domain.PartitionEndOffset;
 import com.lufilt.pipeline.round.domain.RoundStatus;
