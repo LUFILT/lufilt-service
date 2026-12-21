@@ -42,4 +42,19 @@ public final class JobContext {
         }
         collectionRuns.addPage(runId, itemCount, quotaCost);
     }
+
+    /**
+     * 페이지 없이 쓴 쿼터
+     * @param itemCount
+     * @param quotaCost
+     */
+    public void addQuotaCost(int quotaCost) {
+        if (quotaCost < 0) {
+            throw new IllegalArgumentException("음수: quotaCost=" + quotaCost);
+        }
+        if (quotaCost == 0) {
+            return;
+        }
+        collectionRuns.addQuotaCost(runId, quotaCost);
+    }
 }

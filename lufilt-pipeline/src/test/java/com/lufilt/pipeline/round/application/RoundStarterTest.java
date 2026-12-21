@@ -217,6 +217,11 @@ class RoundStarterTest {
         }
 
         @Override
+        public void addQuotaCost(UUID runId, int quotaCost) {
+
+        }
+
+        @Override
         public void finish(UUID runId, RunStatus status, ErrorClass errorClass, Instant finishedAt) {
             var run = runs.get(runId);
             run.status = status;

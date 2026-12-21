@@ -46,6 +46,17 @@ class JdbcCollectionRunRepository implements CollectionRunRepository {
     }
 
     @Override
+    public void addQuotaCost(UUID runId, int quotaCost) {
+        jdbc.sql("""
+                        UPDATE collection.collection_run
+                        SET quota_cost = quota_cost + :cost
+                        WHERE run_id = :runId""")
+                .param("cost", quotaCost)
+                .param("runId", runId)
+                .update();
+    }
+
+    @Override
     public void finish(UUID runId, RunStatus status, ErrorClass errorClass, Instant finishedAt) {
         jdbc.sql("""
                         UPDATE collection.collection_run

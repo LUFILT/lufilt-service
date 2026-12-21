@@ -18,6 +18,9 @@ public interface CollectionRunRepository {
     /** 페이지 하나를 받을 때마다 건수, 페이지 수, 쿼터 비용을 더한다 */
     void addPage(UUID runId, int itemCount, int quotaCost);
 
+    /** 새로운 카테고리  */
+    void addQuotaCost(UUID runId, int quotaCost);
+
     /** RUNNING일 때만 바꾼다 */
     void finish(UUID runId, RunStatus status, ErrorClass errorClass, Instant finishedAt);
 
