@@ -14,4 +14,7 @@ public interface QuotaBudgetRepository {
 
     /** 예약한 cost를 사용량으로 표시(응답을 받았거나 시간 초과로 끝난 호출) */
     void markUsed(Platform platform, QuotaType quotaType, Instant windowStart, int cost);
+
+    /** 한도 초과 */
+    void exhaust(Platform platform, QuotaType quotaType, Instant windowStart);
 }

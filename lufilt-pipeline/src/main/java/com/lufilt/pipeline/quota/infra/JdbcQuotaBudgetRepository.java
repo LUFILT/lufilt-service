@@ -20,11 +20,11 @@ public class JdbcQuotaBudgetRepository implements QuotaBudgetRepository {
     @Override
     public boolean reserve(Platform platform, QuotaType type, Instant windowStart, int limit, int cost) {
         int rows = jdbc.sql("""
-                INSERT INTO collection.quota_budget AS b (platform, quota_type, window_start, quota_limit, reserved)
-                        VALUES (:platform, :type, :windowStart, :limit, :cost)
-                        ON CONFLICT (platform, quota_type, window_start) DO UPDATE
-                           SET reserved = b.reserved + EXCLUDED.reserved
-                         WHERE b.used + b.reserved + EXCLUDED.reserved <= b.quota_limit""")
+                        INSERT INTO collection.quota_budget AS b (platform, quota_type, window_start, quota_limit, reserved)
+                                VALUES (:platform, :type, :windowStart, :limit, :cost)
+                                ON CONFLICT (platform, quota_type, window_start) DO UPDATE
+                                   SET reserved = b.reserved + EXCLUDED.reserved
+                                 WHERE b.used + b.reserved + EXCLUDED.reserved <= b.quota_limit""")
                 .param("platform", platform.name())
                 .param("type", type.name())
                 .param("windowStart", Timestamp.from(windowStart))
@@ -45,5 +45,18 @@ public class JdbcQuotaBudgetRepository implements QuotaBudgetRepository {
                 .param("type", type.name())
                 .param("windowStart", Timestamp.from(windowStart))
                 .update();
+    }
+
+    @Override
+    public void exhaust(Platform platform, QuotaType type, Instant windowStart) {
+        jdbc.sql("""
+                        UPDATE collection.quota_budget
+                        SET used = GREATEST(used, quota_limit)
+                        WHERE platform = :platform AND quota_type = :type and window_start = :windowStart""")
+                .param("platform", platform.name())
+                .param("type", type.name())
+                .param("windowStart", Timestamp.from(windowStart))
+                .update();
+
     }
 }

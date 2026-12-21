@@ -53,6 +53,21 @@ public class QuotaService {
         }
     }
 
-
+    /**
+     * 한도 초과 시에는 호출을 시작한 시각을 표시
+     * @param platform
+     * @param type
+     * @param calledAt
+     */
+    public void exhaust(Platform platform, QuotaType type, Instant calledAt) {
+        Instant windowStart = platform.quotaWindowStart(calledAt);
+        try {
+            quotaBudgetRepository.exhaust(platform, type, windowStart);
+            log.warn("제공사 한도 초과, 기간 예산을 소진으로 표시 platform={} type={} windowStart={}",
+                    platform, type, windowStart);
+        } catch (DataAccessException e) {
+            log.error("쿼터 소진 표시 실패 platform={} type={} windowStart={}", platform, type, windowStart, e);
+        }
+    }
 
 }

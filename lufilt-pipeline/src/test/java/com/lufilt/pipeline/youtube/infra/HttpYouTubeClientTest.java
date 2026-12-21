@@ -33,6 +33,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 
 public class HttpYouTubeClientTest {
 
@@ -42,7 +43,7 @@ public class HttpYouTubeClientTest {
     static final WireMockExtension wireMock = WireMockExtension.newInstance()
             .options(wireMockConfig().dynamicPort()).build();
     private HttpYouTubeClient client;
-
+    private QuotaBudgetRepository quotaBudgetRepository;
 
     @BeforeEach
     void setUp() {
@@ -64,10 +65,10 @@ public class HttpYouTubeClientTest {
                 .build()
                 .createClient(YouTubeApi.class);
 
-        QuotaBudgetRepository budgets = mock(QuotaBudgetRepository.class);
-        given(budgets.reserve(any(), any(), any(), anyInt(), anyInt())).willReturn(true);
+        quotaBudgetRepository = mock(QuotaBudgetRepository.class);
+        given(quotaBudgetRepository.reserve(any(), any(), any(), anyInt(), anyInt())).willReturn(true);
         Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
-        QuotaService quota = new QuotaService(budgets, new QuotaProperties(
+        QuotaService quota = new QuotaService(quotaBudgetRepository, new QuotaProperties(
                 Map.of(Platform.YOUTUBE, Map.of(QuotaType.GENERAL, 10000, QuotaType.SEARCH, 100))), clock);
 
         client = new HttpYouTubeClient(api, properties,
@@ -103,5 +104,6 @@ public class HttpYouTubeClientTest {
         assertThat(e.errorClass()).isEqualTo(ErrorClass.QUOTA);
         assertThat(e.getQuotaCost()).isEqualTo(1);
         wireMock.verify(1, getRequestedFor(urlPathEqualTo("/videos")));
+        verify(quotaBudgetRepository).exhaust(Platform.YOUTUBE, QuotaType.GENERAL, Platform.YOUTUBE.quotaWindowStart(NOW));
     }
 }
