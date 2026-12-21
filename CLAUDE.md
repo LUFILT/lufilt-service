@@ -32,11 +32,11 @@
 | infra | JdbcClient Repository 구현, HTTP Service Client(`@HttpExchange`), Kafka, Redis, 스케줄러 | |
 
 - 폴더를 열면 무엇만 있는지 보이게 둠
-  - 예외는 그 계층의 `exception` 하위 패키지(예: `round.application.exception`), 요청과 응답 DTO는 `web/dto`
+  - 예외는 그 계층의 `exception` 하위 패키지(예: `collection.application.exception`), 요청과 응답 DTO는 `web/dto`
   - 그 밖의 종류는 이름(`~Repository`, `~Client`, `~Result`, `~Config`, `~Properties`)으로 구분. 한 폴더에 10개가 넘으면 같은 종류끼리 하위 폴더로 나눔
 - 업무 기능이 아닌 서비스 전체 기능은 기능 이름 패키지에 둠(계층 없음): api의 `error`(오류 응답), `security`, `apidoc`, 두 서비스의 `time`
   - `common`, `util`처럼 기능을 말하지 않는 이름은 쓰지 않음
-  - 외부 API 호출의 결과(`FetchOutcome`: 받음 `FetchResult`, 건너뜀 `FetchSkipped`)와 실패(`ExternalApiException`)는 플랫폼 공통이라 수집 기능(`round.application`)에 둠. 건너뜀은 정상 흐름이라 예외가 아니라 반환값
+  - 외부 API 호출의 결과(`FetchOutcome`: 받음 `FetchResult`, 건너뜀 `FetchSkipped`)와 실패(`ExternalApiException`)는 플랫폼 공통이라 수집 공통 기능(`collection.application`)에 둠. 건너뜀은 정상 흐름이라 예외가 아니라 반환값
 
 ## DB 접근
 | 상황 | 쓰는 것 |

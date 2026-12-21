@@ -1,9 +1,10 @@
 package com.lufilt.pipeline.round.application;
 
-import com.lufilt.pipeline.round.domain.exception.CollectionException;
-import com.lufilt.pipeline.round.domain.ErrorClass;
+import com.lufilt.pipeline.collection.application.CollectionRunRepository;
+import com.lufilt.pipeline.collection.domain.exception.CollectionException;
+import com.lufilt.pipeline.collection.domain.ErrorClass;
 import com.lufilt.pipeline.round.domain.Round;
-import com.lufilt.pipeline.round.domain.RunStatus;
+import com.lufilt.pipeline.collection.domain.RunStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;

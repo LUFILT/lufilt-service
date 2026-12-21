@@ -1,6 +1,6 @@
 package com.lufilt.pipeline.youtube.infra;
 
-import com.lufilt.pipeline.round.domain.ErrorClass;
+import com.lufilt.pipeline.collection.domain.ErrorClass;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotBlank;

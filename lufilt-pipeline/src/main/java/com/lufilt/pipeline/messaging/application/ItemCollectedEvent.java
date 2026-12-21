@@ -1,6 +1,6 @@
 package com.lufilt.pipeline.messaging.application;
 
-import com.lufilt.pipeline.round.domain.Platform;
+import com.lufilt.pipeline.collection.domain.Platform;
 import lombok.Builder;
 
 import java.time.Instant;

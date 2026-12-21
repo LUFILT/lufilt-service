@@ -1,4 +1,4 @@
-package com.lufilt.pipeline.round.application;
+package com.lufilt.pipeline.collection.application;
 
 /**
  * 외부 API 호출 결과(플랫폼 공통). 받음(FetchResult) 또는 건너뜀(FetchSkipped).

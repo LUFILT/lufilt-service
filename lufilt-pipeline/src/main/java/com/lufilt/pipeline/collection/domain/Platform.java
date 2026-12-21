@@ -1,4 +1,4 @@
-package com.lufilt.pipeline.round.domain;
+package com.lufilt.pipeline.collection.domain;
 
 import com.lufilt.pipeline.time.LufiltTime;
 

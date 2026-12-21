@@ -2,7 +2,7 @@ package com.lufilt.pipeline.quota.infra;
 
 import com.lufilt.pipeline.quota.application.QuotaBudgetRepository;
 import com.lufilt.pipeline.quota.domain.QuotaType;
-import com.lufilt.pipeline.round.domain.Platform;
+import com.lufilt.pipeline.collection.domain.Platform;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;

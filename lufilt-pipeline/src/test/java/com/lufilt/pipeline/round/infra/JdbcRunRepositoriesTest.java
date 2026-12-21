@@ -1,10 +1,11 @@
 package com.lufilt.pipeline.round.infra;
 
-import com.lufilt.pipeline.round.domain.CollectionJob;
-import com.lufilt.pipeline.round.domain.ErrorClass;
-import com.lufilt.pipeline.round.domain.Platform;
+import com.lufilt.pipeline.collection.infra.JdbcCollectionRunRepository;
+import com.lufilt.pipeline.collection.domain.CollectionJob;
+import com.lufilt.pipeline.collection.domain.ErrorClass;
+import com.lufilt.pipeline.collection.domain.Platform;
 import com.lufilt.pipeline.round.domain.Round;
-import com.lufilt.pipeline.round.domain.RunStatus;
+import com.lufilt.pipeline.collection.domain.RunStatus;
 import com.lufilt.db.MigratedPostgres;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

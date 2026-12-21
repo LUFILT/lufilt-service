@@ -2,7 +2,7 @@ package com.lufilt.pipeline.quota.infra;
 
 import com.lufilt.db.MigratedPostgres;
 import com.lufilt.pipeline.quota.domain.QuotaType;
-import com.lufilt.pipeline.round.domain.Platform;
+import com.lufilt.pipeline.collection.domain.Platform;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.simple.JdbcClient;
 

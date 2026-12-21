@@ -1,5 +1,6 @@
 package com.lufilt.pipeline.round.application;
 
+import com.lufilt.pipeline.collection.application.CollectionRunRepository;
 import com.lufilt.pipeline.round.domain.Round;
 
 import lombok.AccessLevel;

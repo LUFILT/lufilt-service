@@ -1,9 +1,9 @@
-package com.lufilt.pipeline.round.application;
+package com.lufilt.pipeline.collection.application;
 
-import com.lufilt.pipeline.round.domain.CollectionJob;
-import com.lufilt.pipeline.round.domain.ErrorClass;
-import com.lufilt.pipeline.round.domain.Platform;
-import com.lufilt.pipeline.round.domain.RunStatus;
+import com.lufilt.pipeline.collection.domain.CollectionJob;
+import com.lufilt.pipeline.collection.domain.ErrorClass;
+import com.lufilt.pipeline.collection.domain.Platform;
+import com.lufilt.pipeline.collection.domain.RunStatus;
 
 import java.time.Instant;
 import java.time.LocalDate;

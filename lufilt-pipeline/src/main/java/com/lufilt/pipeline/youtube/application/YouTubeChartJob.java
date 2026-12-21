@@ -1,12 +1,15 @@
 package com.lufilt.pipeline.youtube.application;
 
+import com.lufilt.pipeline.collection.application.FetchOutcome;
+import com.lufilt.pipeline.collection.application.FetchResult;
+import com.lufilt.pipeline.collection.application.FetchSkipped;
 import com.lufilt.pipeline.messaging.application.CollectedEventPublisher;
 import com.lufilt.pipeline.messaging.application.PipelineTopics;
 import com.lufilt.pipeline.raw.application.RawPayloadService;
 import com.lufilt.pipeline.round.application.*;
-import com.lufilt.pipeline.round.application.exception.ExternalApiException;
-import com.lufilt.pipeline.round.domain.CollectionJob;
-import com.lufilt.pipeline.round.domain.Platform;
+import com.lufilt.pipeline.collection.application.exception.ExternalApiException;
+import com.lufilt.pipeline.collection.domain.CollectionJob;
+import com.lufilt.pipeline.collection.domain.Platform;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;

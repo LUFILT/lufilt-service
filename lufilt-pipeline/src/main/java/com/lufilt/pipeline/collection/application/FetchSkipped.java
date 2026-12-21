@@ -1,6 +1,6 @@
-package com.lufilt.pipeline.round.application;
+package com.lufilt.pipeline.collection.application;
 
-import com.lufilt.pipeline.round.domain.Platform;
+import com.lufilt.pipeline.collection.domain.Platform;
 
 /**
  * 리소스가 없거나 접근할 수 없어 건너뜀(삭제된 재생목록, 비공개 계정, 차트가 없는 카테고리 등). 실패가 아님

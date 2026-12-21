@@ -1,11 +1,14 @@
 package com.lufilt.pipeline.round.application;
 
-import com.lufilt.pipeline.round.domain.exception.CollectionException;
-import com.lufilt.pipeline.round.domain.CollectionJob;
-import com.lufilt.pipeline.round.domain.ErrorClass;
-import com.lufilt.pipeline.round.domain.Platform;
+import com.lufilt.pipeline.collection.application.CollectionRunRepository;
+import com.lufilt.pipeline.collection.domain.exception.CollectionException;
+import com.lufilt.pipeline.collection.domain.CollectionJob;
+import com.lufilt.pipeline.collection.domain.ErrorClass;
+import com.lufilt.pipeline.collection.domain.Platform;
+import com.lufilt.pipeline.round.domain.PartitionEndOffset;
 import com.lufilt.pipeline.round.domain.Round;
-import com.lufilt.pipeline.round.domain.RunStatus;
+import com.lufilt.pipeline.collection.domain.RunStatus;
+import com.lufilt.pipeline.round.domain.RoundStatus;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
@@ -175,6 +178,16 @@ class RoundStarterTest {
         @Override
         public boolean createIfAbsent(Round round) {
             return created.add(round);
+        }
+
+        @Override
+        public boolean close(Instant roundAt, RoundStatus status, int runningJobs, int unpublishedPages, Instant closedAt) {
+            throw new UnsupportedOperationException("회차 시작 테스트에서는 마감하지 않음");
+        }
+
+        @Override
+        public void saveEndOffsets(Instant roundAt, List<PartitionEndOffset> endOffsets) {
+            throw new UnsupportedOperationException("회차 시작 테스트에서는 마감하지 않음");
         }
     }
 

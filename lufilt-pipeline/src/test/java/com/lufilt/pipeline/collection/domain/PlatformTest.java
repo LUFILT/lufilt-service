@@ -1,4 +1,4 @@
-package com.lufilt.pipeline.round.domain;
+package com.lufilt.pipeline.collection.domain;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;

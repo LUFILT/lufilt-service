@@ -1,7 +1,7 @@
 package com.lufilt.pipeline.quota.application;
 
 import com.lufilt.pipeline.quota.domain.QuotaType;
-import com.lufilt.pipeline.round.domain.Platform;
+import com.lufilt.pipeline.collection.domain.Platform;
 
 import java.time.Instant;
 
