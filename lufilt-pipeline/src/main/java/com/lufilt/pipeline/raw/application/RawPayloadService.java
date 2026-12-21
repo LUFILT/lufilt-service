@@ -1,7 +1,7 @@
 package com.lufilt.pipeline.raw.application;
 
-import com.lufilt.pipeline.round.application.FetchResult;
-import com.lufilt.pipeline.round.domain.Platform;
+import com.lufilt.pipeline.collection.application.FetchResult;
+import com.lufilt.pipeline.collection.domain.Platform;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;

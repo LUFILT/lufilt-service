@@ -1,12 +1,15 @@
 package com.lufilt.pipeline.youtube.application;
 
+import com.lufilt.pipeline.collection.application.FetchOutcome;
+import com.lufilt.pipeline.collection.application.FetchResult;
+import com.lufilt.pipeline.collection.application.FetchSkipped;
 import com.lufilt.pipeline.messaging.application.CollectedEventPublisher;
 import com.lufilt.pipeline.messaging.application.PipelineTopics;
 import com.lufilt.pipeline.raw.application.RawPayloadService;
 import com.lufilt.pipeline.round.application.*;
-import com.lufilt.pipeline.round.application.exception.ExternalApiException;
-import com.lufilt.pipeline.round.domain.CollectionJob;
-import com.lufilt.pipeline.round.domain.Platform;
+import com.lufilt.pipeline.collection.application.exception.ExternalApiException;
+import com.lufilt.pipeline.collection.domain.CollectionJob;
+import com.lufilt.pipeline.collection.domain.Platform;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -29,7 +32,7 @@ public class YouTubeChartJob implements RoundCollectionJob {
     private final YouTubePageParser parser;
     private final RawPayloadService rawPayloads;
     private final CollectedEventPublisher publisher;
-    private final YouTubeChartCategories chartCategories;
+    private final YouTubeChartCategoryService chartCategories;
 
     @Override
     public Platform platform() {
@@ -71,6 +74,7 @@ public class YouTubeChartJob implements RoundCollectionJob {
                             "YouTubeClient가 결과 없이 돌아옴 categoryId=" + categoryId);
                 }
             } catch (ExternalApiException e) {
+                context.addQuotaCost(e.getQuotaCost());
                 if (e.stopsJob()) {
                     throw e;
                 }
@@ -85,7 +89,7 @@ public class YouTubeChartJob implements RoundCollectionJob {
         if (collectedCount == 0 && lastFailure != null) {
             throw lastFailure;
         }
-        if (skippedCount > 0 || failedCount > 0) {
+        if (failedCount > 0) {
             return Result.PARTIAL;
         }
         return Result.SUCCEEDED;
@@ -93,7 +97,7 @@ public class YouTubeChartJob implements RoundCollectionJob {
 
     private void skip(JobContext context, String categoryId, FetchSkipped skipped) {
         log.info("차트 건너뜀 categoryId={} status={} reason={}", categoryId, skipped.status(), skipped.reason());
-        context.addPage(0, skipped.quotaCost());
+        context.addQuotaCost(skipped.quotaCost());
     }
 
     private void save(JobContext context, FetchResult result, int pageNo) {

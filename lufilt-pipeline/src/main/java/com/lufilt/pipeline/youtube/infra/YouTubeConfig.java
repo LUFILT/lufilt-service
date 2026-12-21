@@ -1,6 +1,6 @@
 package com.lufilt.pipeline.youtube.infra;
 
-import com.lufilt.pipeline.round.infra.ExternalApiLogInterceptor;
+import com.lufilt.pipeline.collection.infra.ExternalApiLogInterceptor;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

@@ -1,9 +1,9 @@
-package com.lufilt.pipeline.round.application;
+package com.lufilt.pipeline.collection.application;
 
-import com.lufilt.pipeline.round.domain.CollectionJob;
-import com.lufilt.pipeline.round.domain.ErrorClass;
-import com.lufilt.pipeline.round.domain.Platform;
-import com.lufilt.pipeline.round.domain.RunStatus;
+import com.lufilt.pipeline.collection.domain.CollectionJob;
+import com.lufilt.pipeline.collection.domain.ErrorClass;
+import com.lufilt.pipeline.collection.domain.Platform;
+import com.lufilt.pipeline.collection.domain.RunStatus;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -17,6 +17,11 @@ public interface CollectionRunRepository {
 
     /** 페이지 하나를 받을 때마다 건수, 페이지 수, 쿼터 비용을 더한다 */
     void addPage(UUID runId, int itemCount, int quotaCost);
+
+    /** 새로운 카테고리  */
+    void addQuotaCost(UUID runId, int quotaCost);
+
+    int countRunning(Instant roundAt);
 
     /** RUNNING일 때만 바꾼다 */
     void finish(UUID runId, RunStatus status, ErrorClass errorClass, Instant finishedAt);

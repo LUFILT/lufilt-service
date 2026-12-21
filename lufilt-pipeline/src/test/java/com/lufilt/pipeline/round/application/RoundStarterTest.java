@@ -1,11 +1,14 @@
 package com.lufilt.pipeline.round.application;
 
-import com.lufilt.pipeline.round.domain.exception.CollectionException;
-import com.lufilt.pipeline.round.domain.CollectionJob;
-import com.lufilt.pipeline.round.domain.ErrorClass;
-import com.lufilt.pipeline.round.domain.Platform;
+import com.lufilt.pipeline.collection.application.CollectionRunRepository;
+import com.lufilt.pipeline.collection.domain.exception.CollectionException;
+import com.lufilt.pipeline.collection.domain.CollectionJob;
+import com.lufilt.pipeline.collection.domain.ErrorClass;
+import com.lufilt.pipeline.collection.domain.Platform;
+import com.lufilt.pipeline.round.domain.PartitionEndOffset;
 import com.lufilt.pipeline.round.domain.Round;
-import com.lufilt.pipeline.round.domain.RunStatus;
+import com.lufilt.pipeline.collection.domain.RunStatus;
+import com.lufilt.pipeline.round.domain.RoundStatus;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
@@ -133,8 +136,8 @@ class RoundStarterTest {
         assertThat(daily.contexts).isEmpty();
     }
 
-    RoundStarter starter(Instant now, RoundCollectionJob... jobs) {
-        return new RoundStarter(roundRuns, collectionRuns, List.of(jobs), PROPERTIES, Runnable::run,
+    RoundStarterService starter(Instant now, RoundCollectionJob... jobs) {
+        return new RoundStarterService(roundRuns, collectionRuns, List.of(jobs), PROPERTIES, Runnable::run,
                 Clock.fixed(now, ZoneOffset.UTC));
     }
 
@@ -176,6 +179,16 @@ class RoundStarterTest {
         public boolean createIfAbsent(Round round) {
             return created.add(round);
         }
+
+        @Override
+        public boolean close(Instant roundAt, RoundStatus status, int runningJobs, int unpublishedPages, Instant closedAt) {
+            throw new UnsupportedOperationException("회차 시작 테스트에서는 마감하지 않음");
+        }
+
+        @Override
+        public void saveEndOffsets(Instant roundAt, List<PartitionEndOffset> endOffsets) {
+            throw new UnsupportedOperationException("회차 시작 테스트에서는 마감하지 않음");
+        }
     }
 
     static class Run {
@@ -214,6 +227,16 @@ class RoundStarterTest {
             run.pages++;
             run.items += itemCount;
             run.cost += quotaCost;
+        }
+
+        @Override
+        public void addQuotaCost(UUID runId, int quotaCost) {
+
+        }
+
+        @Override
+        public int countRunning(Instant roundAt) {
+            return 0;
         }
 
         @Override

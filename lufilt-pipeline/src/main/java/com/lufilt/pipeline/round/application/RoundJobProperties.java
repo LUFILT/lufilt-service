@@ -1,6 +1,6 @@
 package com.lufilt.pipeline.round.application;
 
-import com.lufilt.pipeline.round.domain.CollectionJob;
+import com.lufilt.pipeline.collection.domain.CollectionJob;
 import com.lufilt.pipeline.round.domain.Round;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 

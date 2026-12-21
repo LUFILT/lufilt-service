@@ -12,6 +12,7 @@ import java.util.function.Supplier;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noMethods;
+import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
 /**
  * 구조 규칙(설계 1.10). 계층 의존 방향: web, infra → application → domain. 시간대 없는 현재 날짜, 시각 금지.
@@ -75,4 +76,10 @@ class ArchitectureTest {
             .should().bePublic()
             .allowEmptyShould(true)
             .because("엔티티에 @Setter, @Data를 쓰지 않음");
+
+    /** 기능 패키지끼리 서로 의존하지 않음(한 방향만). 순환이 생기면 한쪽을 고칠 때 다른 쪽도 흔들림 */
+    @ArchTest
+    static final ArchRule features_are_free_of_cycles = slices()
+            .matching("com.lufilt.pipeline.(*)..")
+            .should().beFreeOfCycles();
 }

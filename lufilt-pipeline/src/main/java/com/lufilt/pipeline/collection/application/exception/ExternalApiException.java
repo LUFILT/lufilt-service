@@ -1,8 +1,8 @@
-package com.lufilt.pipeline.round.application.exception;
+package com.lufilt.pipeline.collection.application.exception;
 
-import com.lufilt.pipeline.round.domain.ErrorClass;
-import com.lufilt.pipeline.round.domain.Platform;
-import com.lufilt.pipeline.round.domain.exception.CollectionException;
+import com.lufilt.pipeline.collection.domain.ErrorClass;
+import com.lufilt.pipeline.collection.domain.Platform;
+import com.lufilt.pipeline.collection.domain.exception.CollectionException;
 import lombok.Getter;
 
 /**

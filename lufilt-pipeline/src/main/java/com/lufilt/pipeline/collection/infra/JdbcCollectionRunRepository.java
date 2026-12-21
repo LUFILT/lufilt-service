@@ -1,10 +1,10 @@
-package com.lufilt.pipeline.round.infra;
+package com.lufilt.pipeline.collection.infra;
 
-import com.lufilt.pipeline.round.application.CollectionRunRepository;
-import com.lufilt.pipeline.round.domain.CollectionJob;
-import com.lufilt.pipeline.round.domain.ErrorClass;
-import com.lufilt.pipeline.round.domain.Platform;
-import com.lufilt.pipeline.round.domain.RunStatus;
+import com.lufilt.pipeline.collection.application.CollectionRunRepository;
+import com.lufilt.pipeline.collection.domain.CollectionJob;
+import com.lufilt.pipeline.collection.domain.ErrorClass;
+import com.lufilt.pipeline.collection.domain.Platform;
+import com.lufilt.pipeline.collection.domain.RunStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -17,7 +17,7 @@ import java.util.UUID;
 /** collection.collection_run. 트랜잭션 없이 문장마다 자동 커밋 */
 @Repository
 @RequiredArgsConstructor
-class JdbcCollectionRunRepository implements CollectionRunRepository {
+public class JdbcCollectionRunRepository implements CollectionRunRepository {
 
     private final JdbcClient jdbc;
 
@@ -43,6 +43,26 @@ class JdbcCollectionRunRepository implements CollectionRunRepository {
                          WHERE run_id = :runId""")
                 .param("items", itemCount).param("cost", quotaCost).param("runId", runId)
                 .update();
+    }
+
+    @Override
+    public void addQuotaCost(UUID runId, int quotaCost) {
+        jdbc.sql("""
+                        UPDATE collection.collection_run
+                        SET quota_cost = quota_cost + :cost
+                        WHERE run_id = :runId""")
+                .param("cost", quotaCost)
+                .param("runId", runId)
+                .update();
+    }
+
+    @Override
+    public int countRunning(Instant roundAt) {
+        return jdbc.sql("""
+                        SELECT count(*) FROM collection.collection_run
+                        WHERE round_at = :roundAt AND status = 'RUNNING'""")
+                .param("roundAt" , Timestamp.from(roundAt))
+                .query(Integer.class).single();
     }
 
     @Override

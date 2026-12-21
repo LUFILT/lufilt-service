@@ -1,4 +1,4 @@
-package com.lufilt.pipeline.round.domain;
+package com.lufilt.pipeline.collection.domain;
 
 /** 수집 작업 종류(V1 ck_run_job). 설계: docs/design/arch-1.4-round-flow.md(수집 소스와 쿼터) */
 public enum CollectionJob {

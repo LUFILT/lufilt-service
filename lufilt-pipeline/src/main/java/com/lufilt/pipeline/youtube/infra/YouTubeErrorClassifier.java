@@ -1,9 +1,9 @@
 package com.lufilt.pipeline.youtube.infra;
 
-import com.lufilt.pipeline.round.application.exception.ExternalApiException;
-import com.lufilt.pipeline.round.application.FetchSkipped;
-import com.lufilt.pipeline.round.domain.ErrorClass;
-import com.lufilt.pipeline.round.domain.Platform;
+import com.lufilt.pipeline.collection.application.exception.ExternalApiException;
+import com.lufilt.pipeline.collection.application.FetchSkipped;
+import com.lufilt.pipeline.collection.domain.ErrorClass;
+import com.lufilt.pipeline.collection.domain.Platform;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;

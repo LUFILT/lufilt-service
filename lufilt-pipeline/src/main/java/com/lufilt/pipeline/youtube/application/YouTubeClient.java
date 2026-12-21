@@ -1,6 +1,6 @@
 package com.lufilt.pipeline.youtube.application;
 
-import com.lufilt.pipeline.round.application.FetchOutcome;
+import com.lufilt.pipeline.collection.application.FetchOutcome;
 
 import java.util.List;
 import java.util.Map;

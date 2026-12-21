@@ -1,6 +1,6 @@
-package com.lufilt.pipeline.round.domain.exception;
+package com.lufilt.pipeline.collection.domain.exception;
 
-import com.lufilt.pipeline.round.domain.ErrorClass;
+import com.lufilt.pipeline.collection.domain.ErrorClass;
 
 /** 원인을 분류한 수집 실패. 작업이 던지면 collection_run을 FAILED와 이 error_class로 기록한다 */
 public class CollectionException extends RuntimeException {

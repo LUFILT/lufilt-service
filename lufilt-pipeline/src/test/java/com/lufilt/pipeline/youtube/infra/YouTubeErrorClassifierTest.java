@@ -1,8 +1,8 @@
 package com.lufilt.pipeline.youtube.infra;
 
-import com.lufilt.pipeline.round.application.FetchSkipped;
-import com.lufilt.pipeline.round.application.exception.ExternalApiException;
-import com.lufilt.pipeline.round.domain.ErrorClass;
+import com.lufilt.pipeline.collection.application.FetchSkipped;
+import com.lufilt.pipeline.collection.application.exception.ExternalApiException;
+import com.lufilt.pipeline.collection.domain.ErrorClass;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;

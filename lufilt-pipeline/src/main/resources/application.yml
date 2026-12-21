@@ -57,6 +57,11 @@ lufilt:
     raw:
       bucket: ${RAW_BUCKET}
       retention: 30d   # S3 수명 주기 규칙(gitops raw_retention_days)과 같게
+    quota:
+      limits:   # 기간 행을 처음 만들 때 넣는 한도. 바꾸면 다음 기간부터 적용
+        YOUTUBE:
+          GENERAL: 10000   # search.list를 뺀 메서드가 함께 쓰는 하루 unit(태평양 시간 자정 초기화)
+          SEARCH: 100      # search.list 하루 호출 수
   youtube:
     api-key: ${YOUTUBE_API_KEY}   # 값은 환경 변수로만(k8s Secret youtube-api)
     request:

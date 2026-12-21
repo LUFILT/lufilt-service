@@ -2,13 +2,13 @@ package com.lufilt.pipeline.youtube.application;
 
 import com.lufilt.pipeline.messaging.application.CollectedEventPublisher;
 import com.lufilt.pipeline.raw.application.RawPayloadService;
-import com.lufilt.pipeline.round.application.FetchResult;
-import com.lufilt.pipeline.round.application.FetchSkipped;
+import com.lufilt.pipeline.collection.application.FetchResult;
+import com.lufilt.pipeline.collection.application.FetchSkipped;
 import com.lufilt.pipeline.round.application.JobContext;
 import com.lufilt.pipeline.round.application.RoundCollectionJob;
-import com.lufilt.pipeline.round.application.exception.ExternalApiException;
-import com.lufilt.pipeline.round.domain.ErrorClass;
-import com.lufilt.pipeline.round.domain.Platform;
+import com.lufilt.pipeline.collection.application.exception.ExternalApiException;
+import com.lufilt.pipeline.collection.domain.ErrorClass;
+import com.lufilt.pipeline.collection.domain.Platform;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -47,7 +47,7 @@ public class YouTubeChartJobTest {
     @Mock
     private CollectedEventPublisher publisher;
     @Mock
-    private YouTubeChartCategories chartCategories;
+    private YouTubeChartCategoryService chartCategories;
     @Mock
     private JobContext context;
 

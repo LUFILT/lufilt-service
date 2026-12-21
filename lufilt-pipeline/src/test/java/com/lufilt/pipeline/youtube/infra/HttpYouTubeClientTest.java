@@ -2,9 +2,13 @@ package com.lufilt.pipeline.youtube.infra;
 
 
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
-import com.lufilt.pipeline.round.application.exception.ExternalApiException;
-import com.lufilt.pipeline.round.domain.ErrorClass;
-import com.lufilt.pipeline.round.domain.Platform;
+import com.lufilt.pipeline.quota.application.QuotaBudgetRepository;
+import com.lufilt.pipeline.quota.application.QuotaProperties;
+import com.lufilt.pipeline.quota.application.QuotaService;
+import com.lufilt.pipeline.quota.domain.QuotaType;
+import com.lufilt.pipeline.collection.application.exception.ExternalApiException;
+import com.lufilt.pipeline.collection.domain.ErrorClass;
+import com.lufilt.pipeline.collection.domain.Platform;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -25,7 +29,12 @@ import static com.github.tomakehurst.wiremock.client.WireMock.*;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.mock;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+
 public class HttpYouTubeClientTest {
 
     private static final Instant NOW = Instant.parse("2026-12-17T00:00:00Z");
@@ -34,7 +43,7 @@ public class HttpYouTubeClientTest {
     static final WireMockExtension wireMock = WireMockExtension.newInstance()
             .options(wireMockConfig().dynamicPort()).build();
     private HttpYouTubeClient client;
-
+    private QuotaBudgetRepository quotaBudgetRepository;
 
     @BeforeEach
     void setUp() {
@@ -56,10 +65,17 @@ public class HttpYouTubeClientTest {
                 .build()
                 .createClient(YouTubeApi.class);
 
+        quotaBudgetRepository = mock(QuotaBudgetRepository.class);
+        given(quotaBudgetRepository.reserve(any(), any(), any(), anyInt(), anyInt())).willReturn(true);
+        Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
+        QuotaService quota = new QuotaService(quotaBudgetRepository, new QuotaProperties(
+                Map.of(Platform.YOUTUBE, Map.of(QuotaType.GENERAL, 10000, QuotaType.SEARCH, 100))), clock);
+
         client = new HttpYouTubeClient(api, properties,
                 new YouTubeConfig().youTubeRetryTemplate(properties),
                 new YouTubeErrorClassifier(JsonMapper.builder().build(), properties),
-                Clock.fixed(NOW, ZoneOffset.UTC));
+                quota,
+                clock);
     }
 
     @Test
@@ -88,5 +104,6 @@ public class HttpYouTubeClientTest {
         assertThat(e.errorClass()).isEqualTo(ErrorClass.QUOTA);
         assertThat(e.getQuotaCost()).isEqualTo(1);
         wireMock.verify(1, getRequestedFor(urlPathEqualTo("/videos")));
+        verify(quotaBudgetRepository).exhaust(Platform.YOUTUBE, QuotaType.GENERAL, Platform.YOUTUBE.quotaWindowStart(NOW));
     }
 }

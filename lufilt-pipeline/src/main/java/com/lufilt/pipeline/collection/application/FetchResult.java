@@ -1,4 +1,4 @@
-package com.lufilt.pipeline.round.application;
+package com.lufilt.pipeline.collection.application;
 
 import java.time.Instant;
 

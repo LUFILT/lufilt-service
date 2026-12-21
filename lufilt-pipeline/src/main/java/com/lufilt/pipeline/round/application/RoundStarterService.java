@@ -1,9 +1,10 @@
 package com.lufilt.pipeline.round.application;
 
-import com.lufilt.pipeline.round.domain.exception.CollectionException;
-import com.lufilt.pipeline.round.domain.ErrorClass;
+import com.lufilt.pipeline.collection.application.CollectionRunRepository;
+import com.lufilt.pipeline.collection.domain.exception.CollectionException;
+import com.lufilt.pipeline.collection.domain.ErrorClass;
 import com.lufilt.pipeline.round.domain.Round;
-import com.lufilt.pipeline.round.domain.RunStatus;
+import com.lufilt.pipeline.collection.domain.RunStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -25,7 +26,7 @@ import java.util.concurrent.Executor;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class RoundStarter {
+public class RoundStarterService {
 
     /** 이보다 오래 RUNNING인 회차 작업은 Pod가 죽은 것으로 봄 */
     static final Duration STALE_AFTER = Duration.ofMinutes(15);

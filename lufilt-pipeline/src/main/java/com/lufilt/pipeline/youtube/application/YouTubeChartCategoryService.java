@@ -1,12 +1,12 @@
 package com.lufilt.pipeline.youtube.application;
 
-import com.lufilt.pipeline.round.application.FetchOutcome;
-import com.lufilt.pipeline.round.application.FetchResult;
-import com.lufilt.pipeline.round.application.exception.ExternalApiException;
-import com.lufilt.pipeline.round.domain.Platform;
+import com.lufilt.pipeline.collection.application.FetchOutcome;
+import com.lufilt.pipeline.collection.application.FetchResult;
+import com.lufilt.pipeline.collection.application.exception.ExternalApiException;
+import com.lufilt.pipeline.collection.domain.Platform;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -14,9 +14,9 @@ import java.time.LocalDate;
 import java.util.List;
 
 @Slf4j
-@Component
+@Service
 @RequiredArgsConstructor
-public class YouTubeChartCategories {
+public class YouTubeChartCategoryService {
 
     private static final String RESOURCE = "videoCategories";
     private static final String CATEGORY_LIST_KIND = "youtube#videoCategoryListResponse";
