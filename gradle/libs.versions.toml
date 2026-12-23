@@ -1,6 +1,6 @@
 # 버전은 이 파일 한 곳에서만 정함. 스프링 관련 라이브러리 버전은 Spring Boot BOM(spring-boot-dependencies)이 정함
 [versions]
-spring-boot = "4.2.0"
+spring-boot = "4.2.1"
 springdoc = "3.2.1"
 archunit = "1.5.1"
 shedlock = "7.12.0"
