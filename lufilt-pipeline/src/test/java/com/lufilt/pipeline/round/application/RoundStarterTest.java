@@ -181,6 +181,11 @@ class RoundStarterTest {
         }
 
         @Override
+        public List<Round> findUnclosed(Instant since, Instant now) {
+            throw new UnsupportedOperationException("회차 시작 테스트에서는 마감하지 않음");
+        }
+
+        @Override
         public boolean close(Instant roundAt, RoundStatus status, int runningJobs, int unpublishedPages, Instant closedAt) {
             throw new UnsupportedOperationException("회차 시작 테스트에서는 마감하지 않음");
         }

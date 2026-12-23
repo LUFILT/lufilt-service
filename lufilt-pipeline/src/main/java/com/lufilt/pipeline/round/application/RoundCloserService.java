@@ -1,5 +1,6 @@
 package com.lufilt.pipeline.round.application;
 
+import com.lufilt.messaging.event.KafkaTopics;
 import com.lufilt.messaging.outbox.OutboxWriter;
 import com.lufilt.pipeline.collection.application.CollectionRunRepository;
 import com.lufilt.pipeline.messaging.application.PipelineTopics;
@@ -35,9 +36,20 @@ public class RoundCloserService {
     private final TransactionTemplate transaction;
     private final Clock clock;
 
-
+    /** 마감 시각이 지난 COLLECTING 회차를 오래된 순서로 모두 마감함 */
     public void close() {
-        Round round = Round.containing(clock.instant().minus(Round.CUTOFF_DELAY));
+        Instant now = clock.instant();
+        List<Round> unclosedRounds = roundRuns.findUnclosed(now.minus(KafkaTopics.RETENTION), now);
+        if (unclosedRounds.size() > 1) {
+            log.warn("놓친 회차를 함께 마감 count={} oldest={}",
+                    unclosedRounds.size(), unclosedRounds.getFirst().roundAt());
+        }
+        for (Round round : unclosedRounds) {
+            closeRound(round);
+        }
+    }
+
+    private void closeRound(Round round) {
         Instant roundAt = round.roundAt();
 
         int runningJobs = collectionRuns.countRunning(roundAt);
