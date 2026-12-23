@@ -44,7 +44,7 @@ public class RoundCloserService {
         int unpublishedPages = rawPayloads.countUnpublished(roundAt);
         RoundStatus status = RoundStatus.closedWith(runningJobs, unpublishedPages);
 
-        List<PartitionEndOffset> endOffsets = endOffsetReader.read(INPUT_TOPICS);
+        List<PartitionEndOffset> endOffsets = endOffsetReader.read(INPUT_TOPICS, round.cutoffAt());
         Instant closedAt = clock.instant();
 
         transaction.executeWithoutResult(tx -> {

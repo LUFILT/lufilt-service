@@ -2,6 +2,7 @@ package com.lufilt.pipeline.round.application;
 
 import com.lufilt.pipeline.round.domain.PartitionEndOffset;
 
+import java.time.Instant;
 import java.util.List;
 
 /**
@@ -10,5 +11,5 @@ import java.util.List;
 public interface  EndOffsetReader {
 
     /** return: 토픽 순서, 파티션 번호 순서로 */
-    List<PartitionEndOffset> read(List<String> topics);
+    List<PartitionEndOffset> read(List<String> topics, Instant cutoffAt);
 }
