@@ -7,6 +7,7 @@ import com.lufilt.pipeline.collection.domain.Platform;
 import com.lufilt.pipeline.round.domain.Round;
 import com.lufilt.pipeline.collection.domain.RunStatus;
 import com.lufilt.db.MigratedPostgres;
+import com.lufilt.pipeline.round.domain.RoundStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -16,6 +17,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
@@ -66,6 +68,23 @@ class JdbcRunRepositoriesTest {
         var row = JDBC.sql("SELECT cutoff_at, status FROM collection.round_run").query().singleRow();
         assertThat(row).containsEntry("status", "COLLECTING");
         assertThat(((Timestamp) row.get("cutoff_at")).toInstant()).isEqualTo(round.cutoffAt());
+    }
+
+    @Test
+    void 마감_시각이_지난_COLLECTING_회차만_오래된_순서로_찾는다() {
+        var tooOld = new Round(Instant.parse("2026-12-02T05:15:00Z"));
+        var closed = new Round(Instant.parse("2026-12-02T05:45:00Z"));
+        var missed = new Round(Instant.parse("2026-12-02T06:00:00Z"));
+        var current = new Round(Instant.parse("2026-12-02T06:15:00Z"));
+        var notYet = new Round(Instant.parse("2026-12-02T06:30:00Z"));
+        for (var round : List.of(current, tooOld, notYet, missed, closed)) {
+            roundRuns.createIfAbsent(round);
+        }
+        roundRuns.close(closed.roundAt(), RoundStatus.CLOSED, 0, 0, NOW);
+
+        var found = roundRuns.findUnclosed(NOW.minus(Duration.ofHours(1)), NOW);
+
+        assertThat(found).containsExactly(missed, current);
     }
 
     @Test

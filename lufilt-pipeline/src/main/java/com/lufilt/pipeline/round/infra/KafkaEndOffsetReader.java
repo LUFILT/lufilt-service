@@ -12,6 +12,7 @@ import org.apache.kafka.common.Uuid;
 import org.springframework.kafka.core.KafkaAdmin;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -34,7 +35,7 @@ public class KafkaEndOffsetReader implements EndOffsetReader {
      * @return
      */
     @Override
-    public List<PartitionEndOffset> read(List<String> topics) {
+    public List<PartitionEndOffset> read(List<String> topics, Instant cutoffAt) {
         int timeoutSeconds = kafkaAdmin.getOperationTimeout();
 
         try (AdminClient admin = AdminClient.create(kafkaAdmin.getConfigurationProperties())) {
@@ -43,15 +44,12 @@ public class KafkaEndOffsetReader implements EndOffsetReader {
             Map<String, TopicDescription> topicDescriptions = admin.describeTopics(topics)
                     .allTopicNames().get(timeoutSeconds, TimeUnit.SECONDS);
 
-            Map<TopicPartition, OffsetSpec> offsetRequests = createOffsetRequests(topics, topicDescriptions);
 
-            // 모든 파티션의 끝 오프셋을 한 번에 조회하고 오프셋 숫자만 남김
-            Map<TopicPartition, Long> endOffsets = admin.listOffsets(offsetRequests)
-                    .all().get(timeoutSeconds, TimeUnit.SECONDS)
-                    .entrySet().stream()
-                    .collect(Collectors.toMap(Map.Entry::getKey, entry -> entry.getValue().offset()));
+            //  맨 끝을 먼저 읽음
+            Map<TopicPartition, Long> latestOffsets = listOffsets(admin,createOffsetRequests(topics, topicDescriptions, OffsetSpec.latest()), timeoutSeconds);
+            Map<TopicPartition, Long> cutoffOffsets = listOffsets(admin,createOffsetRequests(topics, topicDescriptions, OffsetSpec.forTimestamp(cutoffAt.toEpochMilli())),timeoutSeconds);
 
-            return toPartitionEndOffsets(topics, topicDescriptions, endOffsets);
+            return toPartitionEndOffsets(topics, topicDescriptions, selectEndOffsets(latestOffsets, cutoffOffsets));
 
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -67,14 +65,14 @@ public class KafkaEndOffsetReader implements EndOffsetReader {
      * @param topicDescriptions
      * @return
      */
-    private Map<TopicPartition, OffsetSpec> createOffsetRequests(List<String> topics, Map<String, TopicDescription> topicDescriptions) {
+    private Map<TopicPartition, OffsetSpec> createOffsetRequests(List<String> topics, Map<String, TopicDescription> topicDescriptions, OffsetSpec offsetSpec) {
         Map<TopicPartition, OffsetSpec> offsetRequests = new HashMap<>();
         for (String topic : topics) {
             TopicDescription description = topicDescriptions.get(topic);
 
             for (TopicPartitionInfo partition : description.partitions()) {
                 TopicPartition topicPartition = new TopicPartition(topic, partition.partition());
-                offsetRequests.put(topicPartition, OffsetSpec.latest());
+                offsetRequests.put(topicPartition, offsetSpec);
             }
         }
         return offsetRequests;
@@ -108,5 +106,23 @@ public class KafkaEndOffsetReader implements EndOffsetReader {
     //Kafka Uuid를 PostgreSQL UUID 컬럼에 저장할 java.util.UUID로 변환
     private static UUID toUuid(Uuid kafkaUuid) {
         return new UUID(kafkaUuid.getMostSignificantBits(), kafkaUuid.getLeastSignificantBits());
+    }
+
+    private Map<TopicPartition, Long> listOffsets(AdminClient admin, Map<TopicPartition, OffsetSpec> requests, int timeoutSeconds) throws InterruptedException, ExecutionException, TimeoutException {
+        return admin.listOffsets(requests)
+                .all().get(timeoutSeconds, TimeUnit.SECONDS)
+                .entrySet().stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, entry -> entry.getValue().offset()));
+    }
+
+    /** 마감 시각 이후 메시지가 없는 파티션은 -1로 오므로 맨 끝을 씀 */
+    private Map<TopicPartition, Long> selectEndOffsets(Map<TopicPartition, Long> latestOffsets, Map<TopicPartition, Long> cutoffOffsets) {
+        Map<TopicPartition, Long> endOffsets = new HashMap<>(latestOffsets);
+        for (Map.Entry<TopicPartition, Long> cutoff : cutoffOffsets.entrySet()) {
+            if (cutoff.getValue() >= 0) {
+                endOffsets.put(cutoff.getKey(), cutoff.getValue());
+            }
+        }
+        return endOffsets;
     }
 }

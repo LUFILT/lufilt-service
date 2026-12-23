@@ -13,6 +13,9 @@ public interface RoundRunRepository {
     /** COLLECTING */
     boolean createIfAbsent(Round round);
 
+    /** 마감 시각이 지났는데 COLLECTING인 회차. since보다 이른 회차는 뺌 */
+    List<Round> findUnclosed(Instant since, Instant now);
+
     /**
      * COLLECTING일 때만 마감 상태로 변경후 detail에 남김
      *

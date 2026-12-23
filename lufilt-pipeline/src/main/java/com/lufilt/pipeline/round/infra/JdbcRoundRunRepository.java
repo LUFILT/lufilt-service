@@ -33,6 +33,18 @@ public class JdbcRoundRunRepository implements RoundRunRepository {
     }
 
     @Override
+    public List<Round> findUnclosed(Instant since, Instant now) {
+        return jdbc.sql("""
+                    SELECT round_at FROM collection.round_run
+                     WHERE status = 'COLLECTING' AND round_at >= :since AND cutoff_at <= :now
+                     ORDER BY round_at""")
+                .param("since", Timestamp.from(since))
+                .param("now", Timestamp.from(now))
+                .query((rs, rowNum) -> new Round(rs.getTimestamp("round_at").toInstant()))
+                .list();
+    }
+
+    @Override
     public boolean close(Instant roundAt, RoundStatus status, int runningJobs, int unpublishedPages, Instant closedAt) {
         return jdbc.sql("""
                         UPDATE collection.round_run
